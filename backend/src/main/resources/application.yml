@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: devquest
+  datasource:
+    # Defaults servem apenas ao desenvolvimento local; em qualquer outro ambiente use variáveis de ambiente.
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/devquest}
+    username: ${DB_USER:devquest}
+    password: ${DB_PASSWORD:devquest}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    locations: classpath:db/migration
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  servlet:
+    session:
+      timeout: 7d
+      cookie:
+        name: DEVQUEST_SESSION
+        http-only: true
+        same-site: lax
+        secure: ${COOKIE_SECURE:false}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health

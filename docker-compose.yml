@@ -1,0 +1,39 @@
+# Ambiente local. As credenciais padrão servem só para desenvolvimento;
+# sobrescreva-as no arquivo .env (veja .env.example).
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: devquest
+      POSTGRES_USER: ${DB_USER:-devquest}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-devquest}
+    ports:
+      - "${DB_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d devquest"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/devquest
+      DB_USER: ${DB_USER:-devquest}
+      DB_PASSWORD: ${DB_PASSWORD:-devquest}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "${APP_PORT:-3000}:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
