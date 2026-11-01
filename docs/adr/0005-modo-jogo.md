@@ -16,8 +16,15 @@ rotina, mentores, mapa explorável), sem copiar personagens, cenários, mecânic
 - **Phaser 4** (motor 2D no navegador), carregado sob demanda na rota `/jogo`.
 - Mapas descritos em texto (`features/game/world/`) e validados por testes (todo personagem alcançável).
   Migrar para o Tiled quando os mapas crescerem.
-- Arte provisória desenhada por código (`phaser/textures.ts`). Trocar por um pacote de arte exige apenas
-  gerar as mesmas chaves de textura a partir de imagens.
+- **Direção de arte:** pixel art aconchegante em perspectiva de três quartos, com prédios vistos de frente
+  (telhado, fachada, janelas acesas), interiores como cenas próprias ligadas por portas, objetos e
+  personagens ordenados pela base (o jogador passa atrás de árvores e postes), sombras suaves, contorno
+  escuro de 1 px, personagens 16×24 com caminhada em 4 direções, água animada, lampiões com brilho,
+  partículas, tom quente e vinheta na câmera, retratos nos diálogos. São convenções do gênero; personagens,
+  cenários e desenhos são originais.
+- Arte provisória desenhada por código (`phaser/textures.ts`). O salto final de qualidade exige arte feita
+  à mão (pacote licenciado ou artista); a troca só precisa registrar as mesmas chaves de textura a partir
+  de imagens.
 - Diálogos, aulas e qualquer texto ficam em React, fora do canvas, para ser acessíveis.
 - Prioridade para computador (teclado), com controles de toque (direcional e balão de ação) e zoom
   menor em telas estreitas para o celular funcionar.

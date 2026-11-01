@@ -26,6 +26,8 @@ export class GameBridge {
   readonly focus = new Channel<PlacedInteractable | undefined>()
   readonly interact = new Channel<PlacedInteractable>()
   readonly paused = new Channel<boolean>()
+  /** Nome do lugar atual (pátio, sala...), exibido na barra. */
+  readonly location = new Channel<string>()
   /** Botão de ação dos controles de toque (equivale a apertar E). */
   readonly action = new Channel<void>()
   /** Direção do direcional de toque, de -1 a 1 em cada eixo; lida a cada quadro pela cena. */

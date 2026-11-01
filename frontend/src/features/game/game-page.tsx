@@ -8,7 +8,7 @@ import { NpcDialog } from './npc-dialog'
 import { ProfileSheet } from './profile-sheet'
 import { TouchControls } from './touch-controls'
 import type { PlacedInteractable } from './world/map'
-import { SCHOOL_LOCATION } from './world/school'
+import { WORLDS, START_WORLD } from './world/worlds'
 
 const isTouchDevice = () => window.matchMedia('(pointer: coarse)').matches
 
@@ -20,14 +20,17 @@ export default function GamePage() {
   const [talkingTo, setTalkingTo] = useState<PlacedInteractable>()
   const [lessonId, setLessonId] = useState<string>()
   const [profileOpen, setProfileOpen] = useState(false)
+  const [location, setLocation] = useState(WORLDS[START_WORLD].location)
   const overlayOpen = talkingTo !== undefined || lessonId !== undefined || profileOpen
 
   useEffect(() => {
     const offFocus = bridge.focus.on(setFocused)
     const offInteract = bridge.interact.on(setTalkingTo)
+    const offLocation = bridge.location.on(setLocation)
     return () => {
       offFocus()
       offInteract()
+      offLocation()
     }
   }, [bridge])
 
@@ -53,7 +56,7 @@ export default function GamePage() {
 
   return (
     <div className="flex h-svh flex-col bg-[#1d3b22]">
-      <GameHud location={SCHOOL_LOCATION} onOpenLesson={openLesson} onOpenProfile={() => setProfileOpen(true)} />
+      <GameHud location={location} onOpenLesson={openLesson} onOpenProfile={() => setProfileOpen(true)} />
       <main className="relative flex-1 overflow-hidden">
         <GameErrorBoundary>
           <GameCanvas bridge={bridge} />

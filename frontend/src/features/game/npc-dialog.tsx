@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { MissionMeta } from '@/features/missions/mission-meta'
 import { useStartMission } from '@/features/missions/use-start-mission'
 import { api } from '@/lib/api'
 import type { Today } from '@/lib/types'
+import { createPortraitDataUrl } from './phaser/textures'
 import type { Interactable } from './world/map'
 
 const buttonClass =
@@ -27,6 +28,7 @@ export function NpcDialog({ interactable, onClose, onStartLesson }: Props) {
   const primary = useRef<HTMLButtonElement>(null)
   const atEnd = line >= interactable.lines.length - 1
   const offersLesson = atEnd && interactable.action === 'today-mission'
+  const portrait = useMemo(() => interactable.look && createPortraitDataUrl(interactable.look), [interactable.look])
 
   useEffect(() => {
     primary.current?.focus()
@@ -48,10 +50,21 @@ export function NpcDialog({ interactable, onClose, onStartLesson }: Props) {
       aria-labelledby="npc-name"
       className="absolute inset-x-4 bottom-4 mx-auto grid max-w-xl gap-3 rounded-xl border-4 border-[#5a361e] bg-[#fff8e1] p-4 text-[#2b1d12] shadow-xl"
     >
-      <h2 id="npc-name" className="font-bold">
-        {interactable.name}
-      </h2>
-      <p aria-live="polite">{interactable.lines[line]}</p>
+      <div className="flex items-start gap-3">
+        {portrait && (
+          <img
+            src={portrait}
+            alt=""
+            className="size-16 shrink-0 rounded-lg border-2 border-[#5a361e] bg-[#f3e2bd] object-contain p-1 [image-rendering:pixelated]"
+          />
+        )}
+        <div className="grid gap-1">
+          <h2 id="npc-name" className="w-fit rounded bg-[#5a361e] px-2 py-0.5 text-sm font-bold text-[#fff8e1]">
+            {interactable.name}
+          </h2>
+          <p aria-live="polite">{interactable.lines[line]}</p>
+        </div>
+      </div>
       {offersLesson ? (
         <TodayLesson primary={primary} onClose={onClose} onStartLesson={onStartLesson} />
       ) : (
