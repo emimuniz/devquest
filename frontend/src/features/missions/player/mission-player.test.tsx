@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { challengeFixture, missionFixture, resolutionFixture, stepsFixture } from '@/test/fixtures'
+import { attemptFixture, challengeFixture, missionFixture, resolutionFixture, stepsFixture } from '@/test/fixtures'
 import { mockApi, renderAt } from '@/test/render'
 import { MissionPlayer } from './mission-player'
 
@@ -46,17 +46,31 @@ describe('MissionPlayer', () => {
     })
     const fetchMock = mockApi({
       'GET /api/missions/m1/steps': () => stepsFixture(solved),
+      'GET /api/missions/m1/quiz': () => attemptFixture({ submitted: true, score: 8, passed: true }),
       'POST /api/missions/m1/complete': () => ({ ...missionFixture, state: 'COMPLETED', currentStep: 3 }),
     })
     const onExit = renderPlayer(vi.fn(), { ...missionFixture, currentStep: 3 })
 
     expect(await screen.findByRole('heading', { name: 'O que levar' })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: /Concluir missão/ }))
+    expect(await screen.findByText(/Nota 8,0 de 10/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Concluir aula/ }))
 
-    expect(await screen.findByRole('heading', { name: 'Missão concluída!' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Aula concluída!' })).toBeInTheDocument()
     expect(screen.getByText(/1 de 1 desafios resolvidos por você \(1 de primeira, sem dica\)/)).toBeInTheDocument()
     expect(fetchMock).toHaveBeenCalledWith('/api/missions/m1/complete', expect.objectContaining({ method: 'POST' }))
     await userEvent.click(screen.getByRole('button', { name: 'Voltar para a escola' }))
     expect(onExit).toHaveBeenCalled()
+  })
+  it('ends the lesson with a quiz that must be handed in before concluding', async () => {
+    mockApi({
+      'GET /api/missions/m1/steps': () => stepsFixture(challengeFixture({ status: 'SOLVED', resolution: resolutionFixture })),
+      'GET /api/missions/m1/quiz': () => new Response(null, { status: 404 }),
+    })
+    renderPlayer(vi.fn(), { ...missionFixture, currentStep: 3 })
+
+    expect(await screen.findByRole('heading', { name: 'Questionário da aula' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Começar o questionário' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /Concluir aula/ })).toBeDisabled()
+    expect(screen.getByText('Entregue o questionário para concluir a aula.')).toBeInTheDocument()
   })
 })

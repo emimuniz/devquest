@@ -1,0 +1,179 @@
+slug: repetindo-tarefas
+concept: repeticoes
+level: nivel-1-primeiros-passos
+title: Repetindo tarefas com while e for
+objective: Escrever laços while, do-while e for que terminam, e contar quantas vezes eles executam.
+estimatedMinutes: 20
+difficulty: EASY
+position: 1
+status: PUBLISHED
+references: [java-tutorial-while, java-tutorial-for]
+
+steps:
+  - kind: CURIOSITY
+    title: Cem vezes a mesma linha?
+    claim: HYPOTHETICAL
+    body: |
+      Para mostrar os números de 1 a 100, você poderia escrever 100 linhas de `println`. E se
+      fossem 1 milhão? E se a quantidade dependesse do que a pessoa digitou?
+
+      **Pense:** como mandar o computador repetir algo sem copiar o código?
+
+  - kind: EXPLANATION
+    title: while, do-while e for
+    claim: FACT
+    sources: [java-tutorial-while, java-tutorial-for]
+    body: |
+      **while** repete **enquanto** a condição for verdadeira:
+
+      ```java
+      int contador = 1;
+      while (contador <= 3) {
+          System.out.println(contador);
+          contador++; // soma 1
+      }
+      ```
+
+      **do-while** testa a condição no **fim**, então o bloco roda **pelo menos uma vez**:
+
+      ```java
+      do {
+          System.out.println("Digite um número de 1 a 100");
+          // ler o palpite...
+      } while (palpiteInvalido);
+      ```
+
+      **for** junta inicialização, condição e incremento numa linha. É ótimo quando você sabe
+      quantas voltas quer dar:
+
+      ```java
+      for (int i = 1; i <= 3; i++) {
+          System.out.println(i);
+      }
+      ```
+
+  - kind: INTERNALS
+    title: As três partes do for, volta a volta
+    claim: FACT
+    sources: [java-tutorial-for, java-tutorial-while]
+    body: |
+      Em `for (inicialização; condição; incremento)`:
+
+      1. A **inicialização** roda uma única vez, no começo.
+      2. A **condição** é testada antes de cada volta; quando fica **falsa**, o laço termina.
+      3. O **incremento** roda no fim de cada volta.
+
+      | Volta | i antes | `i <= 3`? | Imprime | i depois |
+      |---|---|---|---|---|
+      | 1 | 1 | sim | 1 | 2 |
+      | 2 | 2 | sim | 2 | 3 |
+      | 3 | 3 | sim | 3 | 4 |
+      | – | 4 | **não** | – | fim |
+
+      **Laço infinito:** se nada dentro do laço faz a condição ficar falsa (por exemplo, esquecer
+      o `contador++`), ele nunca termina.
+
+  - kind: EXPERIMENT
+    title: "Previsão: o que o for imprime?"
+    claim: HYPOTHETICAL
+    challenge: saida-do-for
+    body: Faça a tabela de voltas mentalmente.
+
+  - kind: CHALLENGE
+    title: "Desafio: quantas voltas?"
+    claim: HYPOTHETICAL
+    challenge: quantas-voltas
+    body: Um clássico das entrevistas e dos bugs.
+
+  - kind: FEEDBACK
+    title: Qual laço escolher?
+    claim: OPINION
+    body: |
+      - **for:** quando a quantidade de voltas é conhecida (de 1 a 10, cada item de uma lista).
+      - **while:** quando você repete até algo acontecer e pode nem precisar entrar.
+      - **do-while:** quando precisa executar ao menos uma vez, como pedir um palpite e repetir
+        enquanto ele for inválido. Ele vai ser útil no projeto deste nível.
+
+  - kind: SUMMARY
+    title: O que levar desta aula
+    claim: INTERPRETATION
+    body: |
+      - `while` testa antes; `do-while` testa depois e roda ao menos uma vez.
+      - No `for`: inicialização (uma vez), condição (antes de cada volta) e incremento (depois).
+      - Garanta que algo dentro do laço leva a condição a ficar falsa.
+
+      **Pergunta de recuperação:** quantas vezes `for (int i = 0; i < 10; i++)` executa, e por quê?
+
+challenges:
+  - slug: saida-do-for
+    format: CODE_OUTPUT
+    difficulty: EASY
+    objective: Prever a saída de um for.
+    prompt: |
+      ```java
+      for (int i = 2; i <= 6; i += 2) {
+          System.out.println(i);
+      }
+      ```
+      O que é impresso (uma linha por número)?
+    criteria: Seguir inicialização, condição e incremento volta a volta.
+    hints:
+      - "`i += 2` soma 2 a cada volta."
+      - O laço para quando i passa de 6.
+    options:
+      - { key: a, text: "2, 3, 4, 5, 6", correct: false, explanation: "O incremento é de 2 em 2, não de 1 em 1." }
+      - { key: b, text: "2, 4, 6", correct: true, explanation: "Isso: 2, 4, 6; quando i vira 8, a condição fica falsa." }
+      - { key: c, text: "2, 4", correct: false, explanation: "6 <= 6 é verdadeiro, então o 6 também é impresso." }
+      - { key: d, text: "2, 4, 6, 8", correct: false, explanation: "8 <= 6 é falso: o laço termina antes de imprimir 8." }
+    solution: "Imprime 2, 4 e 6. Com i = 8, `i <= 6` é falso e o laço termina."
+    commonMistakes: "Esquecer que `<=` inclui o limite, ou imprimir um valor a mais."
+
+  - slug: quantas-voltas
+    format: CONCEPT
+    difficulty: EASY
+    objective: Contar as voltas de um laço com início em 0.
+    prompt: "Quantas vezes o corpo de `for (int i = 0; i < 5; i++) { ... }` executa?"
+    criteria: Contar de 0 até 4.
+    hints:
+      - Liste os valores de i que passam na condição.
+    options:
+      - { key: a, text: "4", correct: false, explanation: "i assume 0, 1, 2, 3 e 4: são cinco valores." }
+      - { key: b, text: "5", correct: true, explanation: "Isso: de 0 a 4 são 5 voltas; com i = 5, a condição fica falsa." }
+      - { key: c, text: "6", correct: false, explanation: "Com `<` (e não `<=`), o 5 não entra." }
+      - { key: d, text: "Infinitas", correct: false, explanation: "O `i++` faz i chegar a 5 e encerrar o laço." }
+    solution: "5 vezes (i = 0, 1, 2, 3, 4)."
+    commonMistakes: "Erro de \"um a mais ou um a menos\" ao começar do 0."
+
+quiz:
+  - slug: while-testa
+    prompt: "Quando o `while` testa a condição?"
+    explanation: "Antes de cada volta; se começar falsa, o bloco nem roda."
+    options:
+      - { key: a, text: "Antes de cada volta", correct: true }
+      - { key: b, text: "Só no final", correct: false }
+      - { key: c, text: "Nunca", correct: false }
+      - { key: d, text: "Só na primeira volta", correct: false }
+  - slug: do-while-minimo
+    prompt: "Quantas vezes, no mínimo, um `do-while` executa o bloco?"
+    explanation: "Pelo menos uma vez, porque a condição é testada no fim."
+    options:
+      - { key: a, text: "Zero", correct: false }
+      - { key: b, text: "Uma", correct: true }
+      - { key: c, text: "Duas", correct: false }
+      - { key: d, text: "Depende do for", correct: false }
+  - slug: inicializacao-for
+    prompt: "No `for`, quantas vezes a parte de inicialização roda?"
+    explanation: "Uma única vez, no começo do laço."
+    options:
+      - { key: a, text: "Uma vez, no começo", correct: true }
+      - { key: b, text: "A cada volta", correct: false }
+      - { key: c, text: "Só no fim", correct: false }
+      - { key: d, text: "Nunca", correct: false }
+  - slug: infinito
+    prompt: "O que causa um laço infinito?"
+    explanation: "Uma condição que nunca fica falsa, por exemplo quando nada dentro do laço altera a variável testada."
+    options:
+      - { key: a, text: "Usar for em vez de while", correct: false }
+      - { key: b, text: "Uma condição que nunca fica falsa", correct: true }
+      - { key: c, text: "Imprimir dentro do laço", correct: false }
+      - { key: d, text: "Usar chaves", correct: false }

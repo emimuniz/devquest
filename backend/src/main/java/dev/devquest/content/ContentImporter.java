@@ -10,8 +10,11 @@ import java.util.UUID;
 import dev.devquest.content.ContentBundle.MissionFile;
 import dev.devquest.content.ContentDocuments.ChallengeDoc;
 import dev.devquest.content.ContentDocuments.ConceptDoc;
+import dev.devquest.content.ContentDocuments.LevelDoc;
 import dev.devquest.content.ContentDocuments.MissionDoc;
 import dev.devquest.content.ContentDocuments.OptionDoc;
+import dev.devquest.content.ContentDocuments.ProjectDoc;
+import dev.devquest.content.ContentDocuments.QuestionDoc;
 import dev.devquest.content.ContentDocuments.SourceDoc;
 import dev.devquest.content.ContentDocuments.StepDoc;
 import dev.devquest.content.ContentDocuments.TrackDoc;
@@ -50,6 +53,13 @@ public class ContentImporter {
 		for (ConceptDoc concept : bundle.catalog().concepts()) {
 			replaceConceptLinks(concept, conceptIds, sourceIds);
 		}
+		Map<String, UUID> levelIds = new HashMap<>();
+		for (LevelDoc level : bundle.levels()) {
+			UUID levelId = upsertLevel(level);
+			levelIds.put(level.slug(), levelId);
+			replaceQuestions("level_id", levelId, level.exam());
+			upsertProject(levelId, level.project());
+		}
 
 		int created = 0;
 		int updated = 0;
@@ -58,6 +68,7 @@ public class ContentImporter {
 		for (MissionFile file : bundle.missions()) {
 			MissionDoc mission = file.mission();
 			UUID conceptId = conceptIds.get(mission.concept());
+			UUID levelId = levelIds.get(mission.level());
 			Optional<ExistingMission> existing = findMission(conceptId, mission.slug());
 			if (existing.isPresent() && file.hash().equals(existing.get().contentHash())) {
 				unchanged++;
@@ -66,7 +77,7 @@ public class ContentImporter {
 			}
 			UUID missionId;
 			if (existing.isEmpty()) {
-				missionId = insertMission(conceptId, mission, file.hash());
+				missionId = insertMission(conceptId, levelId, mission, file.hash());
 				created++;
 			}
 			else {
@@ -74,7 +85,7 @@ public class ContentImporter {
 				int version = existing.get().contentHash() == null ? existing.get().version()
 						: existing.get().version() + 1;
 				missionId = existing.get().id();
-				updateMission(missionId, mission, file.hash(), version);
+				updateMission(missionId, levelId, mission, file.hash(), version);
 				updated++;
 			}
 			replaceMissionContent(missionId, mission, sourceIds);
@@ -167,27 +178,30 @@ public class ContentImporter {
 			.optional();
 	}
 
-	private UUID insertMission(UUID conceptId, MissionDoc mission, String hash) {
+	private UUID insertMission(UUID conceptId, UUID levelId, MissionDoc mission, String hash) {
 		return jdbc.sql("""
-				insert into mission (concept_id, slug, title, objective, estimated_minutes, difficulty, position, status, content_hash)
-				values (:concept, :slug, :title, :objective, :minutes, :difficulty, :position, :status, :hash)
+				insert into mission (concept_id, level_id, slug, title, objective, estimated_minutes, difficulty, position,
+				    status, content_hash)
+				values (:concept, :level, :slug, :title, :objective, :minutes, :difficulty, :position, :status, :hash)
 				returning id
 				""")
 			.param("concept", conceptId)
+			.param("level", levelId)
 			.param("slug", mission.slug())
 			.params(missionFields(mission, hash))
 			.query(UUID.class)
 			.single();
 	}
 
-	private void updateMission(UUID missionId, MissionDoc mission, String hash, int version) {
+	private void updateMission(UUID missionId, UUID levelId, MissionDoc mission, String hash, int version) {
 		jdbc.sql("""
-				update mission set title = :title, objective = :objective, estimated_minutes = :minutes,
+				update mission set level_id = :level, title = :title, objective = :objective, estimated_minutes = :minutes,
 				    difficulty = :difficulty, position = :position, status = :status, content_hash = :hash,
 				    version = :version, updated_at = now()
 				where id = :id
 				""")
 			.param("id", missionId)
+			.param("level", levelId)
 			.param("version", version)
 			.params(missionFields(mission, hash))
 			.update();
@@ -200,6 +214,7 @@ public class ContentImporter {
 	}
 
 	private void replaceMissionContent(UUID missionId, MissionDoc mission, Map<String, UUID> sourceIds) {
+		replaceQuestions("mission_id", missionId, mission.quiz());
 		jdbc.sql("delete from mission_step where mission_id = :id").param("id", missionId).update();
 		jdbc.sql("delete from mission_source where mission_id = :id").param("id", missionId).update();
 		for (int i = 0; i < mission.references().size(); i++) {
@@ -294,6 +309,103 @@ public class ContentImporter {
 				.update();
 		}
 		return id;
+	}
+
+	private UUID upsertLevel(LevelDoc level) {
+		return jdbc.sql("""
+				insert into level (slug, position, title, description, pass_score, exam_question_count)
+				values (:slug, :position, :title, :description, :passScore, :count)
+				on conflict (slug) do update set position = excluded.position, title = excluded.title,
+				    description = excluded.description, pass_score = excluded.pass_score,
+				    exam_question_count = excluded.exam_question_count, updated_at = now()
+				returning id
+				""")
+			.param("slug", level.slug())
+			.param("position", level.position())
+			.param("title", level.title())
+			.param("description", level.description())
+			.param("passScore", level.passScore())
+			.param("count", level.examQuestionCount())
+			.query(UUID.class)
+			.single();
+	}
+
+	private void upsertProject(UUID levelId, ProjectDoc project) {
+		UUID id = jdbc.sql("""
+				insert into project (level_id, slug, title, brief) values (:level, :slug, :title, :brief)
+				on conflict (level_id) do update set slug = excluded.slug, title = excluded.title,
+				    brief = excluded.brief, updated_at = now()
+				returning id
+				""")
+			.param("level", levelId)
+			.param("slug", project.slug())
+			.param("title", project.title())
+			.param("brief", project.brief().strip())
+			.query(UUID.class)
+			.single();
+		jdbc.sql("delete from project_requirement where project_id = :id").param("id", id).update();
+		jdbc.sql("delete from project_question where project_id = :id").param("id", id).update();
+		for (int i = 0; i < project.requirements().size(); i++) {
+			jdbc.sql("insert into project_requirement (project_id, position, text) values (:id, :position, :text)")
+				.param("id", id)
+				.param("position", i + 1)
+				.param("text", project.requirements().get(i).strip())
+				.update();
+		}
+		for (int i = 0; i < project.reflection().size(); i++) {
+			jdbc.sql("insert into project_question (project_id, position, text) values (:id, :position, :text)")
+				.param("id", id)
+				.param("position", i + 1)
+				.param("text", project.reflection().get(i).strip())
+				.update();
+		}
+	}
+
+	/**
+	 * Questões de um questionário (owner = mission_id) ou de uma prova (owner = level_id). Mantêm o id
+	 * entre versões (upsert por slug); removidas só são apagadas se ninguém as respondeu.
+	 */
+	private void replaceQuestions(String owner, UUID ownerId, List<QuestionDoc> questions) {
+		List<String> slugs = new ArrayList<>();
+		for (int i = 0; i < questions.size(); i++) {
+			QuestionDoc question = questions.get(i);
+			slugs.add(question.slug());
+			UUID id = jdbc.sql("""
+					insert into assessment_question (%1$s, slug, position, prompt, explanation)
+					values (:owner, :slug, :position, :prompt, :explanation)
+					on conflict (%1$s, slug) do update set position = excluded.position, prompt = excluded.prompt,
+					    explanation = excluded.explanation
+					returning id
+					""".formatted(owner))
+				.param("owner", ownerId)
+				.param("slug", question.slug())
+				.param("position", i + 1)
+				.param("prompt", question.prompt().strip())
+				.param("explanation", question.explanation().strip())
+				.query(UUID.class)
+				.single();
+			jdbc.sql("delete from assessment_option where question_id = :id").param("id", id).update();
+			for (int o = 0; o < question.options().size(); o++) {
+				var option = question.options().get(o);
+				jdbc.sql("""
+						insert into assessment_option (question_id, option_key, position, text, correct)
+						values (:question, :key, :position, :text, :correct)
+						""")
+					.param("question", id)
+					.param("key", option.key())
+					.param("position", o + 1)
+					.param("text", option.text().strip())
+					.param("correct", option.correct())
+					.update();
+			}
+		}
+		jdbc.sql("""
+				delete from assessment_question q where q.%s = :owner and not (q.slug = any(:slugs))
+				  and not exists (select 1 from assessment_answer a where a.question_id = q.id)
+				""".formatted(owner))
+			.param("owner", ownerId)
+			.param("slugs", slugs.toArray(String[]::new))
+			.update();
 	}
 
 	/**

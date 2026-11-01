@@ -3,9 +3,13 @@ import { GameBridge } from './game-bridge'
 import { GameCanvas } from './game-canvas'
 import { GameErrorBoundary } from './game-error-boundary'
 import { GameHud } from './game-hud'
+import { ExamOverlay } from './exam-overlay'
 import { LessonNotebook } from './lesson-notebook'
 import { NpcDialog } from './npc-dialog'
+import type { Overlay } from './overlay'
 import { ProfileSheet } from './profile-sheet'
+import { ProjectOverlay } from './project-overlay'
+import { ReportOverlay } from './report-overlay'
 import { TouchControls } from './touch-controls'
 import type { PlacedInteractable } from './world/map'
 import { WORLDS, START_WORLD } from './world/worlds'
@@ -18,10 +22,9 @@ export default function GamePage() {
   const touch = useMemo(() => isTouchDevice(), [])
   const [focused, setFocused] = useState<PlacedInteractable>()
   const [talkingTo, setTalkingTo] = useState<PlacedInteractable>()
-  const [lessonId, setLessonId] = useState<string>()
-  const [profileOpen, setProfileOpen] = useState(false)
+  const [overlay, setOverlay] = useState<Overlay>()
   const [location, setLocation] = useState(WORLDS[START_WORLD].location)
-  const overlayOpen = talkingTo !== undefined || lessonId !== undefined || profileOpen
+  const overlayOpen = talkingTo !== undefined || overlay !== undefined
 
   useEffect(() => {
     const offFocus = bridge.focus.on(setFocused)
@@ -39,12 +42,10 @@ export default function GamePage() {
   }, [bridge, overlayOpen])
 
   const closeDialog = useCallback(() => setTalkingTo(undefined), [])
-  const closeLesson = useCallback(() => setLessonId(undefined), [])
-  const closeProfile = useCallback(() => setProfileOpen(false), [])
-  const openLesson = useCallback((missionId: string) => {
+  const closeOverlay = useCallback(() => setOverlay(undefined), [])
+  const open = useCallback((next: Overlay) => {
     setTalkingTo(undefined)
-    setProfileOpen(false)
-    setLessonId(missionId)
+    setOverlay(next)
   }, [])
 
   const action = touch ? 'toque no balão' : 'aperte E'
@@ -57,7 +58,7 @@ export default function GamePage() {
 
   return (
     <div className="flex h-svh flex-col bg-[#1d3b22]">
-      <GameHud location={location} onOpenLesson={openLesson} onOpenProfile={() => setProfileOpen(true)} />
+      <GameHud location={location} onOpen={open} />
       <main className="relative flex-1 overflow-hidden">
         <GameErrorBoundary>
           <GameCanvas bridge={bridge} />
@@ -73,11 +74,18 @@ export default function GamePage() {
             {touch && <TouchControls bridge={bridge} />}
           </>
         )}
-        {talkingTo && (
-          <NpcDialog key={talkingTo.id} interactable={talkingTo} onClose={closeDialog} onStartLesson={openLesson} />
+        {talkingTo && <NpcDialog key={talkingTo.id} interactable={talkingTo} onClose={closeDialog} onOpen={open} />}
+        {overlay?.type === 'lesson' && <LessonNotebook missionId={overlay.missionId} onClose={closeOverlay} />}
+        {overlay?.type === 'exam' && (
+          <ExamOverlay
+            levelId={overlay.levelId}
+            onClose={closeOverlay}
+            onOpenProject={() => open({ type: 'project', levelId: overlay.levelId })}
+          />
         )}
-        {lessonId && <LessonNotebook missionId={lessonId} onClose={closeLesson} />}
-        {profileOpen && <ProfileSheet onClose={closeProfile} />}
+        {overlay?.type === 'project' && <ProjectOverlay levelId={overlay.levelId} onClose={closeOverlay} />}
+        {overlay?.type === 'report' && <ReportOverlay onClose={closeOverlay} />}
+        {overlay?.type === 'profile' && <ProfileSheet onClose={closeOverlay} />}
       </main>
     </div>
   )

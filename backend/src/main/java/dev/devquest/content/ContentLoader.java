@@ -11,6 +11,7 @@ import java.util.List;
 
 import dev.devquest.content.ContentBundle.MissionFile;
 import dev.devquest.content.ContentDocuments.CatalogDoc;
+import dev.devquest.content.ContentDocuments.LevelsDoc;
 import dev.devquest.content.ContentDocuments.MissionDoc;
 import dev.devquest.content.ContentDocuments.SourcesDoc;
 import tools.jackson.core.JacksonException;
@@ -23,7 +24,7 @@ import org.springframework.core.io.support.ResourcePatternResolver;
 import org.springframework.stereotype.Component;
 
 /**
- * Lê catalog.yaml, sources.yaml e missions/**.yaml do diretório de conteúdo.
+ * Lê catalog.yaml, levels.yaml, sources.yaml e missions/**.yaml do diretório de conteúdo.
  */
 @Component
 public class ContentLoader {
@@ -45,13 +46,14 @@ public class ContentLoader {
 
 	public ContentBundle load() {
 		CatalogDoc catalog = read(resolver.getResource(location + "/catalog.yaml"), CatalogDoc.class);
+		LevelsDoc levels = read(resolver.getResource(location + "/levels.yaml"), LevelsDoc.class);
 		SourcesDoc sources = read(resolver.getResource(location + "/sources.yaml"), SourcesDoc.class);
 		List<MissionFile> missions = new ArrayList<>();
 		for (Resource resource : missionResources()) {
 			byte[] bytes = bytes(resource);
 			missions.add(new MissionFile(resource.getFilename(), sha256(bytes), parse(resource, bytes, MissionDoc.class)));
 		}
-		return new ContentBundle(catalog, sources.sources(), missions);
+		return new ContentBundle(catalog, levels.levels(), sources.sources(), missions);
 	}
 
 	private List<Resource> missionResources() {

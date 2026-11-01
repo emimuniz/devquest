@@ -7,8 +7,10 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { claimLabels, stepKindLabels, type MissionSummary, type Step } from '@/lib/types'
+import { useAssessment } from '@/features/assessments/use-assessment'
 import { ChallengeCard } from './challenge-card'
 import { MissionComplete } from './mission-complete'
+import { QuizSection } from './quiz-section'
 import { useCompleteMission, useMoveTo, useSteps } from './use-player'
 
 type Props = {
@@ -25,6 +27,7 @@ export function MissionPlayer({ mission, exitLabel, onExit }: Props) {
   const steps = useSteps(mission.id)
   const moveTo = useMoveTo(mission.id)
   const complete = useCompleteMission(mission.id)
+  const quiz = useAssessment(`/missions/${mission.id}/quiz`).latest
   const [current, setCurrent] = useState(Math.max(1, mission.currentStep))
   const [finished, setFinished] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
@@ -43,6 +46,7 @@ export function MissionPlayer({ mission, exitLabel, onExit }: Props) {
   const isLast = step.position === all.length
   const blocked = step.challenge !== null && step.challenge.status === 'OPEN'
   const completed = mission.state === 'COMPLETED'
+  const quizSubmitted = quiz.data?.submitted === true
 
   function go(position: number) {
     moveTo.mutate(position, { onSuccess: () => setCurrent(position) })
@@ -61,6 +65,7 @@ export function MissionPlayer({ mission, exitLabel, onExit }: Props) {
       </header>
 
       <StepContent step={step} missionId={mission.id} headingRef={heading} />
+      {isLast && <QuizSection missionId={mission.id} />}
 
       {(moveTo.isError || complete.isError) && (
         <Alert variant="destructive" role="alert">
@@ -72,6 +77,11 @@ export function MissionPlayer({ mission, exitLabel, onExit }: Props) {
         <Button variant="outline" onClick={() => go(step.position - 1)} disabled={step.position === 1 || moveTo.isPending}>
           <ArrowLeft aria-hidden /> Anterior
         </Button>
+        {isLast && !completed && !quizSubmitted && (
+          <p className="order-last w-full text-sm text-muted-foreground sm:order-none sm:w-auto">
+            Entregue o questionário para concluir a aula.
+          </p>
+        )}
         {blocked && (
           <p className="order-last w-full text-sm text-muted-foreground sm:order-none sm:w-auto">
             Responda, peça uma dica ou veja a solução para seguir.
@@ -81,8 +91,12 @@ export function MissionPlayer({ mission, exitLabel, onExit }: Props) {
           completed ? (
             <Button onClick={onExit}>{exitLabel}</Button>
           ) : (
-            <Button onClick={() => complete.mutate(undefined, { onSuccess: () => setFinished(true) })} disabled={complete.isPending}>
-              <Flag aria-hidden /> Concluir missão
+            <Button
+              onClick={() => complete.mutate(undefined, { onSuccess: () => setFinished(true) })}
+              disabled={complete.isPending || !quizSubmitted}
+              title={quizSubmitted ? undefined : 'Entregue o questionário para concluir'}
+            >
+              <Flag aria-hidden /> Concluir aula
             </Button>
           )
         ) : (

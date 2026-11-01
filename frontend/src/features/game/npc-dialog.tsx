@@ -5,6 +5,7 @@ import { useStartMission } from '@/features/missions/use-start-mission'
 import { api } from '@/lib/api'
 import type { Today } from '@/lib/types'
 import { createPortraitDataUrl } from './phaser/textures'
+import type { Overlay } from './overlay'
 import type { Interactable } from './world/map'
 
 const buttonClass =
@@ -19,11 +20,11 @@ const secondaryButton = `${buttonClass} bg-[#fff8e1] text-[#2b1d12] hover:bg-[#f
 type Props = {
   interactable: Interactable
   onClose: () => void
-  /** Chamado quando a aula começa: o jogo abre o caderno. */
-  onStartLesson: (missionId: string) => void
+  /** Abre a aula, a prova ou o projeto indicados pela professora. */
+  onOpen: (overlay: Overlay) => void
 }
 
-export function NpcDialog({ interactable, onClose, onStartLesson }: Props) {
+export function NpcDialog({ interactable, onClose, onOpen }: Props) {
   const [line, setLine] = useState(0)
   const primary = useRef<HTMLButtonElement>(null)
   const atEnd = line >= interactable.lines.length - 1
@@ -66,7 +67,7 @@ export function NpcDialog({ interactable, onClose, onStartLesson }: Props) {
         </div>
       </div>
       {offersLesson ? (
-        <TodayLesson primary={primary} onClose={onClose} onStartLesson={onStartLesson} />
+        <NextStepOffer primary={primary} onClose={onClose} onOpen={onOpen} />
       ) : (
         <div className="flex justify-end gap-2">
           {atEnd ? (
@@ -89,30 +90,32 @@ export function NpcDialog({ interactable, onClose, onStartLesson }: Props) {
   )
 }
 
-function TodayLesson({
+/** A professora indica o próximo passo do nível: aula, prova final ou projeto. */
+function NextStepOffer({
   primary,
   onClose,
-  onStartLesson,
+  onOpen,
 }: {
   primary: React.RefObject<HTMLButtonElement | null>
   onClose: () => void
-  onStartLesson: (missionId: string) => void
+  onOpen: (overlay: Overlay) => void
 }) {
   const today = useQuery({ queryKey: ['today'], queryFn: () => api<Today>('/today') })
-  const start = useStartMission((mission) => onStartLesson(mission.id))
+  const start = useStartMission((mission) => onOpen({ type: 'lesson', missionId: mission.id }))
 
   useEffect(() => {
     primary.current?.focus()
   }, [today.status, primary])
 
-  if (today.isPending) return <p role="status">Procurando a aula de hoje…</p>
+  if (today.isPending) return <p role="status">Procurando o seu próximo passo…</p>
 
-  if (today.isError || !today.data.mission) {
+  const next = today.data?.next
+  if (today.isError || !next || next.type === 'DONE') {
     return (
       <>
         <p>
           {today.isError
-            ? `Não consegui encontrar sua aula agora: ${today.error.message}`
+            ? `Não consegui ver seu próximo passo agora: ${today.error.message}`
             : 'Você concluiu todas as aulas disponíveis por enquanto. Novas aulas chegam em breve!'}
         </p>
         <div className="flex justify-end">
@@ -124,12 +127,42 @@ function TodayLesson({
     )
   }
 
+  if (next.type !== 'LESSON' && next.levelId) {
+    const levelId = next.levelId
+    const exam = next.type === 'EXAM'
+    return (
+      <div className="grid gap-3 rounded-lg border-2 border-dashed border-[#c4a97f] p-3">
+        <p className="text-sm font-semibold uppercase tracking-wide text-[#7b5a3a]">
+          {exam ? 'Prova final' : 'Projeto do nível'} · Nível {today.data.level?.position}
+        </p>
+        <p>
+          {exam
+            ? 'Você concluiu todas as aulas do nível! Agora é a prova final: nota mínima 7, e dá para refazer.'
+            : 'Aprovado na prova! Falta o projeto do nível para liberar o próximo.'}
+        </p>
+        <div className="flex justify-end gap-2">
+          <button className={secondaryButton} onClick={onClose}>
+            Agora não
+          </button>
+          <button
+            ref={primary}
+            className={primaryButton}
+            onClick={() => onOpen(exam ? { type: 'exam', levelId } : { type: 'project', levelId })}
+          >
+            {exam ? 'Fazer a prova' : 'Ver o projeto'}
+          </button>
+        </div>
+      </div>
+    )
+  }
+
   const mission = today.data.mission
+  if (!mission) return null
   const inProgress = mission.state === 'IN_PROGRESS'
   return (
     <div className="grid gap-3 rounded-lg border-2 border-dashed border-[#c4a97f] p-3">
       <p className="text-sm font-semibold uppercase tracking-wide text-[#7b5a3a]">
-        {inProgress ? 'Aula em andamento' : 'Aula de hoje'} · {mission.trackTitle}
+        {inProgress ? 'Aula em andamento' : 'Aula de hoje'} · Nível {today.data.level?.position}
       </p>
       <h3 className="text-lg font-bold">{mission.title}</h3>
       <p className="text-sm">{mission.objective}</p>

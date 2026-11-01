@@ -1,0 +1,178 @@
+slug: tomando-decisoes
+concept: decisoes
+level: nivel-1-primeiros-passos
+title: Tomando decisões com if e else
+objective: Escrever condições com if, else e else if, e acertar os limites das comparações.
+estimatedMinutes: 15
+difficulty: EASY
+position: 1
+status: PUBLISHED
+references: [java-tutorial-if, java-tutorial-conditional-operators]
+
+steps:
+  - kind: CURIOSITY
+    title: O caixa que precisa decidir
+    claim: HYPOTHETICAL
+    body: |
+      Um caixa eletrônico só libera o saque se houver saldo. Com saldo, entrega o dinheiro; sem
+      saldo, mostra um aviso. O mesmo código precisa seguir **caminhos diferentes**.
+
+      **Pense:** como o programa escolhe qual caminho seguir?
+
+  - kind: EXPLANATION
+    title: if, else e else if
+    claim: FACT
+    sources: [java-tutorial-if]
+    body: |
+      O `if` executa um bloco **só quando a condição é verdadeira**. O `else` dá um caminho
+      alternativo para quando ela é falsa:
+
+      ```java
+      double saldo = 50;
+      double valor = 80;
+
+      if (saldo >= valor) {
+          System.out.println("Saque liberado");
+      } else {
+          System.out.println("Saldo insuficiente");
+      }
+      ```
+
+      Para mais de dois caminhos, encadeie com `else if`. A primeira condição verdadeira vence:
+
+      ```java
+      if (nota >= 9) {
+          System.out.println("Excelente");
+      } else if (nota >= 7) {
+          System.out.println("Aprovado");
+      } else {
+          System.out.println("Vamos revisar");
+      }
+      ```
+
+  - kind: INTERNALS
+    title: Como a escolha acontece
+    claim: FACT
+    sources: [java-tutorial-if, java-tutorial-conditional-operators]
+    body: |
+      1. A condição entre parênteses é avaliada e vira `true` ou `false`.
+      2. Se for `true`, o bloco do `if` roda e os `else` são pulados.
+      3. Se for `false`, o programa testa o próximo `else if`, ou cai no `else`.
+
+      **Use sempre chaves `{ }`.** Sem elas, só a primeira linha fica dentro do `if`. Esquecer as
+      chaves ao acrescentar uma linha é um erro comum que o compilador **não** detecta.
+
+  - kind: EXPERIMENT
+    title: "Previsão: aprovado ou não?"
+    claim: HYPOTHETICAL
+    challenge: aprovado-ou-nao
+    body: Siga a condição passo a passo.
+
+  - kind: CHALLENGE
+    title: "Desafio: o bug do maior de idade"
+    claim: HYPOTHETICAL
+    challenge: bug-maior-de-idade
+    body: Encontre o erro de limite.
+
+  - kind: FEEDBACK
+    title: Teste os limites
+    claim: OPINION
+    body: |
+      Bugs de decisão quase sempre moram nos **limites**: o valor exato 18, o saldo exatamente
+      igual ao saque, a nota 7,0. Ao testar uma condição, experimente o valor logo abaixo, o valor
+      exato e o logo acima.
+
+  - kind: SUMMARY
+    title: O que levar desta aula
+    claim: INTERPRETATION
+    body: |
+      - `if` roda o bloco quando a condição é verdadeira; `else` cobre o caso contrário.
+      - Em `else if`, a primeira condição verdadeira vence.
+      - Use chaves sempre e teste os valores de limite.
+
+      **Pergunta de recuperação:** qual a diferença entre `idade > 18` e `idade >= 18`?
+
+challenges:
+  - slug: aprovado-ou-nao
+    format: CODE_OUTPUT
+    difficulty: EASY
+    objective: Prever o caminho escolhido por um if/else.
+    prompt: |
+      ```java
+      double nota = 6.5;
+      if (nota >= 7) {
+          System.out.println("Aprovado");
+      } else {
+          System.out.println("Recuperação");
+      }
+      ```
+      O que é impresso?
+    criteria: Avaliar a condição e seguir o caminho correspondente.
+    hints:
+      - 6.5 é maior ou igual a 7?
+    options:
+      - { key: a, text: "Aprovado", correct: false, explanation: "6.5 não é maior nem igual a 7, então o bloco do if não roda." }
+      - { key: b, text: "Recuperação", correct: true, explanation: "Isso. A condição é falsa, então o else é executado." }
+      - { key: c, text: "Aprovado e Recuperação", correct: false, explanation: "if e else nunca rodam juntos: é um caminho ou o outro." }
+      - { key: d, text: "Nada", correct: false, explanation: "Com else, sempre um dos dois caminhos é executado." }
+    solution: "`6.5 >= 7` é falso, então o programa imprime `Recuperação`."
+    commonMistakes: "Achar que if e else podem rodar juntos."
+
+  - slug: bug-maior-de-idade
+    format: BUG_HUNT
+    difficulty: EASY
+    objective: Encontrar erros de limite em condições.
+    prompt: |
+      A regra é: "18 anos ou mais pode se cadastrar".
+      ```java
+      if (idade > 18) {
+          System.out.println("Cadastro liberado");
+      } else {
+          System.out.println("Cadastro não permitido");
+      }
+      ```
+      Qual é o problema?
+    criteria: Perceber que o limite (18) precisa estar incluído.
+    hints:
+      - Teste com idade = 18.
+    options:
+      - { key: a, text: "Quem tem exatamente 18 anos é barrado; deveria ser `idade >= 18`", correct: true, explanation: "Exato: com `>`, o próprio 18 fica de fora." }
+      - { key: b, text: "Faltou ponto e vírgula depois do if", correct: false, explanation: "Ponto e vírgula depois do if seria um bug, não uma correção." }
+      - { key: c, text: "Deveria ser `idade == 18`", correct: false, explanation: "Assim só 18 seria aceito; 19, 20... seriam barrados." }
+      - { key: d, text: "O código está correto", correct: false, explanation: "Teste com 18: a regra diz que pode, mas o código barra." }
+    solution: "Trocar por `idade >= 18`, que inclui o limite."
+    commonMistakes: "Usar `>` quando a regra diz \"ou mais\"."
+
+quiz:
+  - slug: else-quando
+    prompt: "Quando o bloco do `else` é executado?"
+    explanation: "Quando a condição do `if` (e de todos os `else if` anteriores) é falsa."
+    options:
+      - { key: a, text: "Sempre", correct: false }
+      - { key: b, text: "Quando a condição do if é falsa", correct: true }
+      - { key: c, text: "Quando a condição do if é verdadeira", correct: false }
+      - { key: d, text: "Nunca", correct: false }
+  - slug: primeira-verdadeira
+    prompt: "Com `nota = 9.5`, numa cadeia `if (nota >= 7) ... else if (nota >= 9) ...`, qual bloco roda?"
+    explanation: "A primeira condição verdadeira vence: 9.5 >= 7 já é verdadeiro, então o segundo bloco nem é testado."
+    options:
+      - { key: a, text: "O do `if (nota >= 7)`", correct: true }
+      - { key: b, text: "O do `else if (nota >= 9)`", correct: false }
+      - { key: c, text: "Os dois", correct: false }
+      - { key: d, text: "Nenhum", correct: false }
+  - slug: chaves
+    prompt: "Por que usar chaves `{ }` mesmo quando o if tem uma linha só?"
+    explanation: "Sem chaves, só a primeira linha pertence ao if; uma linha acrescentada depois ficaria fora sem o compilador avisar."
+    options:
+      - { key: a, text: "Para o código rodar mais rápido", correct: false }
+      - { key: b, text: "Para evitar que linhas acrescentadas depois fiquem fora do if sem aviso", correct: true }
+      - { key: c, text: "Porque sem chaves não compila", correct: false }
+      - { key: d, text: "Não há motivo", correct: false }
+  - slug: condicao-boolean
+    prompt: "O que a condição de um `if` precisa ser?"
+    explanation: "Uma expressão `boolean`: verdadeira ou falsa."
+    options:
+      - { key: a, text: "Um número", correct: false }
+      - { key: b, text: "Um texto", correct: false }
+      - { key: c, text: "Uma expressão boolean (true/false)", correct: true }
+      - { key: d, text: "Qualquer coisa", correct: false }

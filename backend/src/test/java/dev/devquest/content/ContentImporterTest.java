@@ -33,10 +33,13 @@ class ContentImporterTest extends ApiTestSupport {
 
 	@Test
 	void startupImportedTheShippedMissionsWithStepsChallengesAndSources() {
-		assertThat(count("select count(*) from mission where status = 'PUBLISHED'")).isEqualTo(3);
-		assertThat(count(PUBLISHED_STEPS)).isEqualTo(23);
+		assertThat(count("select count(*) from mission where status = 'PUBLISHED'")).isEqualTo(8);
+		assertThat(count("select count(*) from mission where status = 'PUBLISHED' and level_id is null")).isZero();
+		assertThat(count("select count(*) from level")).isEqualTo(2);
+		assertThat(count("select count(*) from project")).isEqualTo(2);
+		assertThat(count(PUBLISHED_STEPS)).isEqualTo(23 + 5 * 7);
 		assertThat(count("select count(*) from challenge c join mission m on m.id = c.mission_id where m.status = 'PUBLISHED'"))
-			.isEqualTo(8);
+			.isEqualTo(8 + 5 * 2);
 		assertThat(count("""
 				select count(*) from challenge c join mission m on m.id = c.mission_id
 				where m.status = 'PUBLISHED' and not exists (select 1 from challenge_option o where o.challenge_id = c.id and o.correct)
@@ -51,7 +54,7 @@ class ContentImporterTest extends ApiTestSupport {
 	void reimportingUnchangedContentChangesNothing() {
 		ImportReport report = importer.importAll(loader.load());
 
-		assertThat(report).isEqualTo(new ImportReport(0, 0, 3, 0));
+		assertThat(report).isEqualTo(new ImportReport(0, 0, 8, 0));
 	}
 
 	@Test
@@ -81,10 +84,11 @@ class ContentImporterTest extends ApiTestSupport {
 				concept.summary(), 1, List.of(), List.of());
 		var catalog = new CatalogDoc(List.of(new TrackDoc("teste-importador", "Trilha de teste", "Usada só em testes.", 99)),
 				List.of(testConcept));
-		var mission = new MissionDoc("missao-teste", "conceito-teste", base.title(), base.objective(),
+		var mission = new MissionDoc("missao-teste", "conceito-teste", base.level(), base.title(), base.objective(),
 				base.estimatedMinutes(), base.difficulty(), 1, dev.devquest.catalog.domain.ContentStatus.DRAFT,
-				base.references(), base.steps(), base.challenges());
-		return new ContentBundle(catalog, real.sources(), List.of(new MissionFile("missao-teste.yaml", hash, mission)));
+				base.references(), base.steps(), base.challenges(), List.of());
+		return new ContentBundle(catalog, real.levels(), real.sources(),
+				List.of(new MissionFile("missao-teste.yaml", hash, mission)));
 	}
 
 	private UUID testMissionId() {

@@ -18,8 +18,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Percorre a missão "A consulta que levava 4 segundos": etapa 4 é o experimento (resposta certa: c),
- * etapas 5 e 6 são desafios (certas: c e b).
+ * Percorre a primeira aula do Nível 1, "Seu primeiro programa": etapa 4 é o experimento (resposta
+ * certa: b) e a etapa 5 é o desafio (certa: b).
  */
 class MissionPlayerTest extends ApiTestSupport {
 
@@ -40,14 +40,14 @@ class MissionPlayerTest extends ApiTestSupport {
 	void stepsComeInPedagogicalOrderWithClaimsSourcesAndChallenges() throws Exception {
 		mvc.perform(get("/api/missions/{id}/steps", missionId).session(session))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.length()").value(8))
+			.andExpect(jsonPath("$.length()").value(7))
 			.andExpect(jsonPath("$[0].kind").value("CURIOSITY"))
 			.andExpect(jsonPath("$[0].claimKind").value("HYPOTHETICAL"))
 			.andExpect(jsonPath("$[1].claimKind").value("FACT"))
 			.andExpect(jsonPath("$[1].sources[0].url").exists())
 			.andExpect(jsonPath("$[3].kind").value("EXPERIMENT"))
 			.andExpect(jsonPath("$[3].challenge.options.length()").value(4))
-			.andExpect(jsonPath("$[7].kind").value("SUMMARY"));
+			.andExpect(jsonPath("$[6].kind").value("SUMMARY"));
 	}
 
 	@Test
@@ -68,24 +68,26 @@ class MissionPlayerTest extends ApiTestSupport {
 
 		answer(challengeId, "a").andExpect(jsonPath("$.status").value("OPEN"))
 			.andExpect(jsonPath("$.attempts[0].correct").value(false))
-			.andExpect(jsonPath("$.attempts[0].explanation").value(containsString("Igualdade")))
+			.andExpect(jsonPath("$.attempts[0].explanation").value(containsString("Cada println")))
 			.andExpect(jsonPath("$.resolution").doesNotExist());
 
-		answer(challengeId, "c").andExpect(jsonPath("$.status").value("SOLVED"))
+		answer(challengeId, "b").andExpect(jsonPath("$.status").value("SOLVED"))
 			.andExpect(jsonPath("$.attempts.length()").value(2))
 			.andExpect(jsonPath("$.resolution.solution").exists())
-			.andExpect(jsonPath("$.resolution.options[2].correct").value(true));
+			.andExpect(jsonPath("$.resolution.options[1].correct").value(true));
 	}
 
 	@Test
 	void hintsAreRevealedOneAtATimeAndCappedAtTheTotal() throws Exception {
 		String challengeId = challengeId(4);
 
-		hint(challengeId).andExpect(jsonPath("$.hints.length()").value(1)).andExpect(jsonPath("$.hintsTotal").value(2));
-		hint(challengeId).andExpect(jsonPath("$.hints.length()").value(2));
-		hint(challengeId).andExpect(jsonPath("$.hints.length()").value(2));
+		String challengeWithTwoHints = challengeId(5);
+		hint(challengeWithTwoHints).andExpect(jsonPath("$.hints.length()").value(1)).andExpect(jsonPath("$.hintsTotal").value(2));
+		hint(challengeWithTwoHints).andExpect(jsonPath("$.hints.length()").value(2));
+		hint(challengeWithTwoHints).andExpect(jsonPath("$.hints.length()").value(2));
 
-		answer(challengeId, "c").andExpect(jsonPath("$.status").value("SOLVED"));
+		answer(challengeWithTwoHints, "b").andExpect(jsonPath("$.status").value("SOLVED"));
+		hint(challengeId).andExpect(jsonPath("$.hintsTotal").value(1));
 	}
 
 	@Test
@@ -98,7 +100,7 @@ class MissionPlayerTest extends ApiTestSupport {
 			.andExpect(jsonPath("$.resolution.solution").exists())
 			.andExpect(jsonPath("$.resolution.commonMistakes").exists());
 
-		answer(challengeId, "c").andExpect(jsonPath("$.status").value("SOLUTION_REVEALED"))
+		answer(challengeId, "b").andExpect(jsonPath("$.status").value("SOLUTION_REVEALED"))
 			.andExpect(jsonPath("$.attempts[0].afterSolution").value(true));
 	}
 
@@ -110,29 +112,37 @@ class MissionPlayerTest extends ApiTestSupport {
 			.andExpect(jsonPath("$.detail").value(containsString("etapa 4")));
 		move(2).andExpect(status().isOk()).andExpect(jsonPath("$.currentStep").value(2));
 
-		answer(challengeId(4), "c");
+		answer(challengeId(4), "b");
 		move(5).andExpect(status().isOk());
 		move(99).andExpect(status().isBadRequest());
 	}
 
 	@Test
-	void completingTheMissionRequiresEveryChallengeAndUnlocksTheNextOne() throws Exception {
+	void completingTheMissionRequiresEveryChallengeAndTheQuiz() throws Exception {
 		mvc.perform(post("/api/missions/{id}/complete", missionId).with(xsrf()).session(session))
 			.andExpect(status().isConflict());
 
-		answer(challengeId(4), "c");
-		answer(challengeId(5), "c");
-		mvc.perform(post("/api/challenges/{id}/solution", challengeId(6)).with(xsrf()).session(session));
+		answer(challengeId(4), "b");
+		mvc.perform(post("/api/challenges/{id}/solution", challengeId(5)).with(xsrf()).session(session));
+		mvc.perform(post("/api/missions/{id}/complete", missionId).with(xsrf()).session(session))
+			.andExpect(status().isConflict())
+			.andExpect(jsonPath("$.detail").value(containsString("questionário")));
+
+		String quiz = json(mvc.perform(post("/api/missions/{id}/quiz/attempts", missionId).with(xsrf()).session(session)));
+		mvc.perform(post("/api/assessments/{id}/submit", JsonPath.<String>read(quiz, "$.id")).with(xsrf())
+			.session(session)
+			.contentType(MediaType.APPLICATION_JSON)
+			.content(answersFor(quiz, true)))
+			.andExpect(jsonPath("$.score").value(10.0));
 
 		mvc.perform(post("/api/missions/{id}/complete", missionId).with(xsrf()).session(session))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.state").value("COMPLETED"))
-			.andExpect(jsonPath("$.currentStep").value(8));
+			.andExpect(jsonPath("$.currentStep").value(7));
 
 		mvc.perform(get("/api/today").session(session))
-			.andExpect(jsonPath("$.mission.title").value("Lendo o plano de execução"))
-			.andExpect(jsonPath("$.progress.completedMissions").value(1))
-			.andExpect(jsonPath("$.progress.currentTrack.completedMissions").value(1));
+			.andExpect(jsonPath("$.mission.title").value("Guardando valores com variáveis"))
+			.andExpect(jsonPath("$.level.lessons[0].quizBestScore").value(10.0));
 	}
 
 	@Test

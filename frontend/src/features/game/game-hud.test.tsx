@@ -1,65 +1,63 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Today } from '@/lib/types'
-import { missionFixture } from '@/test/fixtures'
+import { levelFixture, missionFixture, todayFixture } from '@/test/fixtures'
 import { mockApi, renderAt } from '@/test/render'
 import { GameHud } from './game-hud'
 
-const today = (overrides: Partial<Today> = {}): Today => ({
-  displayName: 'Ana',
-  mission: { ...missionFixture, state: 'NOT_STARTED' },
-  progress: { completedMissions: 1, currentTrack: { title: 'Bancos de dados', completedMissions: 1, totalMissions: 3 } },
-  ...overrides,
-})
-
 function renderHud() {
-  const onOpenLesson = vi.fn()
-  const onOpenProfile = vi.fn()
+  const onOpen = vi.fn()
   renderAt('/', [
-    { path: '/', element: <GameHud location="Escola Técnica" onOpenLesson={onOpenLesson} onOpenProfile={onOpenProfile} /> },
+    { path: '/', element: <GameHud location="Escola Técnica" onOpen={onOpen} /> },
     { path: '/entrar', element: <p>Tela de entrada</p> },
   ])
-  return { onOpenLesson, onOpenProfile }
+  return onOpen
 }
 
 describe('GameHud', () => {
   afterEach(() => vi.unstubAllGlobals())
 
-  it('shows track progress and opens the lesson of the day directly', async () => {
+  it('shows level progress and opens the lesson of the day directly', async () => {
     document.cookie = 'XSRF-TOKEN=t'
     mockApi({
-      'GET /api/today': () => today(),
+      'GET /api/today': () => todayFixture(),
       'POST /api/missions/m1/start': () => ({ ...missionFixture, state: 'IN_PROGRESS' }),
     })
-    const { onOpenLesson } = renderHud()
+    const onOpen = renderHud()
 
-    expect(await screen.findByText('Bancos de dados: 1 de 3 aulas')).toBeInTheDocument()
+    expect(await screen.findByText('Nível 1 · 1/2 aulas')).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Aula de hoje' }))
-    await vi.waitFor(() => expect(onOpenLesson).toHaveBeenCalledWith('m1'))
+    await vi.waitFor(() => expect(onOpen).toHaveBeenCalledWith({ type: 'lesson', missionId: 'm1' }))
   })
 
-  it('offers to continue a lesson in progress', async () => {
-    mockApi({ 'GET /api/today': () => today({ mission: { ...missionFixture, state: 'IN_PROGRESS' } }) })
-    renderHud()
+  it('leads to the final exam when every lesson of the level is done', async () => {
+    mockApi({
+      'GET /api/today': () =>
+        todayFixture({ mission: null, level: levelFixture({ exam: { status: 'AVAILABLE', bestScore: null, attempts: 0, questionCount: 10 } }), next: { type: 'EXAM', levelId: 'l1', missionId: null } }),
+    })
+    const onOpen = renderHud()
 
-    expect(await screen.findByRole('button', { name: 'Continuar aula' })).toBeEnabled()
+    await userEvent.click(await screen.findByRole('button', { name: 'Prova final' }))
+    expect(onOpen).toHaveBeenCalledWith({ type: 'exam', levelId: 'l1' })
   })
 
-  it('disables the shortcut when every lesson is done', async () => {
-    mockApi({ 'GET /api/today': () => today({ mission: null }) })
-    renderHud()
+  it('leads to the level project after passing the exam', async () => {
+    mockApi({ 'GET /api/today': () => todayFixture({ mission: null, next: { type: 'PROJECT', levelId: 'l1', missionId: null } }) })
+    const onOpen = renderHud()
 
-    expect(await screen.findByRole('button', { name: 'Nenhuma aula pendente' })).toBeDisabled()
+    await userEvent.click(await screen.findByRole('button', { name: 'Projeto do nível' }))
+    expect(onOpen).toHaveBeenCalledWith({ type: 'project', levelId: 'l1' })
   })
 
-  it('opens the student sheet and logs out', async () => {
+  it('opens the report and the student sheet, and logs out', async () => {
     document.cookie = 'XSRF-TOKEN=t'
-    mockApi({ 'GET /api/today': () => today(), 'POST /api/auth/logout': () => new Response(null, { status: 204 }) })
-    const { onOpenProfile } = renderHud()
+    mockApi({ 'GET /api/today': () => todayFixture(), 'POST /api/auth/logout': () => new Response(null, { status: 204 }) })
+    const onOpen = renderHud()
 
+    await userEvent.click(screen.getByRole('button', { name: 'Boletim' }))
+    expect(onOpen).toHaveBeenCalledWith({ type: 'report' })
     await userEvent.click(screen.getByRole('button', { name: 'Ficha do aluno' }))
-    expect(onOpenProfile).toHaveBeenCalled()
+    expect(onOpen).toHaveBeenCalledWith({ type: 'profile' })
     await userEvent.click(screen.getByRole('button', { name: 'Sair' }))
     expect(await screen.findByText('Tela de entrada')).toBeInTheDocument()
   })

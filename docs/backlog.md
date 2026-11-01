@@ -6,6 +6,7 @@
 - [x] **1.1** Monorepo, Docker Compose, CI
 - [x] **1.2** Cadastro, login, logout, perfil e preferências; testes de auth e isolamento
 - [x] **1.3** Tela "Hoje" com missão real do banco, começar/continuar, estados de carregamento/erro/vazio
+- [x] **Níveis, provas e projetos** — Nível 1 do zero em Java (5 aulas), Nível 2 (Bancos de dados); questionário com nota em toda aula (obrigatório para concluir); prova final sorteada com nota mínima 7 e novas tentativas; projeto com checklist, repositório e reflexão; próximo nível só abre com o projeto entregue; boletim
 - [x] **Visual aconchegante** — fachadas com telhado e janelas, sala de aula como cena interna (porta leva e traz), profundidade, sombras, caminhada em 4 direções, água, lampiões, pólen, tom quente, retratos nos diálogos
 - [x] **Somente o modo escola** — modo painel removido; barra do jogo com progresso, "Aula de hoje", ficha do aluno e sair; controles de toque; fontes no fim do caderno
 - [x] **2.2/2.3 (frontend)** Player das etapas (Markdown, natureza do conteúdo, fontes por etapa), desafios com feedback, dicas, "não sei" e resumo de conclusão; aberto como caderno no jogo e na página da missão; "Hoje" mostra a etapa atual
@@ -20,6 +21,11 @@
 - [ ] **Modo jogo, próximos passos** — sala de aula como cena própria, caderno de revisões, mapa do Estágio (Ato 2), estado dos prédios refletindo domínio, arte definitiva (pacote CC0 baixado manualmente ou arte própria)
 - [ ] **Fase 4** Dupla (com presença em tempo real no jogo): convite, duelo, cooperativo, professor e aluno; decidir hospedagem compartilhada
 - [ ] **Fase 5** XP, níveis, conquistas, metas e projetos
+
+## Próximo conteúdo
+
+- Nível 3 em diante (por exemplo: métodos e arrays, orientação a objetos, coleções) antes de Backend e APIs
+- Revisão humana das aulas do Nível 1 e dos bancos de questões das provas
 
 ## Pendências técnicas
 

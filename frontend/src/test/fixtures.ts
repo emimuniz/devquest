@@ -1,4 +1,4 @@
-import type { Challenge, MissionSummary, Step } from '@/lib/types'
+import type { Attempt, Challenge, LevelView, MissionSummary, Step, Today } from '@/lib/types'
 
 export const missionFixture: MissionSummary = {
   id: 'm1',
@@ -58,4 +58,48 @@ export function stepsFixture(challenge: Challenge = challengeFixture()): Step[] 
       challenge: null,
     },
   ]
+}
+
+export function levelFixture(overrides: Partial<LevelView> = {}): LevelView {
+  return {
+    id: 'l1',
+    position: 1,
+    title: 'Nível 1 · Primeiros passos em Java',
+    description: 'Do zero.',
+    passScore: 7,
+    status: 'IN_PROGRESS',
+    lessons: [
+      { missionId: 'm1', title: 'Seu primeiro programa', completed: true, quizBestScore: 7.5 },
+      { missionId: 'm2', title: 'Guardando valores', completed: false, quizBestScore: null },
+    ],
+    exam: { status: 'LOCKED', bestScore: null, attempts: 0, questionCount: 10 },
+    project: { id: 'p1', title: 'Projeto do Nível 1', status: 'LOCKED' },
+    ...overrides,
+  }
+}
+
+export function todayFixture(overrides: Partial<Today> = {}): Today {
+  return {
+    displayName: 'Ana',
+    mission: { ...missionFixture, state: 'NOT_STARTED' },
+    level: levelFixture(),
+    next: { type: 'LESSON', levelId: 'l1', missionId: 'm1' },
+    ...overrides,
+  }
+}
+
+export function attemptFixture(overrides: Partial<Attempt> = {}): Attempt {
+  return {
+    id: 'a1',
+    kind: 'QUIZ',
+    submitted: false,
+    score: null,
+    passed: null,
+    passScore: 7,
+    questions: [
+      { id: 'q1', prompt: 'Quanto vale `7 / 2`?', options: [{ key: 'a', text: '3' }, { key: 'b', text: '3.5' }], chosen: null, correctOption: null, explanation: null },
+      { id: 'q2', prompt: 'Qual tipo guarda texto?', options: [{ key: 'a', text: '`String`' }, { key: 'b', text: '`int`' }], chosen: null, correctOption: null, explanation: null },
+    ],
+    ...overrides,
+  }
 }

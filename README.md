@@ -7,9 +7,9 @@ professor de IA e estudo em dupla.
 > (ou use o botão "Aula de hoje") para abrir a aula num caderno. Setas/WASD para andar, E ou Espaço para interagir;
 > no celular, direcional e balão na tela. Ficha do aluno e sair ficam na barra superior.
 >
-> **Estado atual:** Fases 1 e 2 (até a 2.3) concluídas: cadastro, perfil, tela "Hoje", 3 missões completas de
-> Bancos de dados com fontes verificadas, player de etapas, desafios com dicas e "não sei". A revisão espaçada
-> (2.4) é a próxima entrega. Veja [docs/backlog.md](docs/backlog.md).
+> **Estado atual:** jornada em níveis. Nível 1 (Java do zero, 5 aulas) e Nível 2 (Bancos de dados, 3 aulas), cada
+> aula com questionário e nota, prova final por nível (nota mínima 7) e projeto para passar de nível. A revisão
+> espaçada (2.4) é a próxima entrega. Veja [docs/backlog.md](docs/backlog.md).
 
 ## Stack
 

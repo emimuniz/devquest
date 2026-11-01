@@ -18,7 +18,7 @@ export function MissionComplete({ steps, exitLabel, onExit }: { steps: Step[]; e
     <section className="grid justify-items-center gap-4 py-8 text-center">
       <PartyPopper className="size-10 text-primary" aria-hidden />
       <h2 ref={heading} tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none">
-        Missão concluída!
+        Aula concluída!
       </h2>
       <ul className="grid gap-1 text-muted-foreground">
         <li>

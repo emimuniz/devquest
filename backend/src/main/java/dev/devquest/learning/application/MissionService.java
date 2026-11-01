@@ -10,6 +10,8 @@ import dev.devquest.learning.domain.UserMission;
 import dev.devquest.learning.infrastructure.MissionRepository;
 import dev.devquest.learning.infrastructure.MissionStepQueries;
 import dev.devquest.learning.infrastructure.UserMissionRepository;
+import dev.devquest.levels.application.AssessmentService;
+import dev.devquest.levels.application.JourneyService;
 import dev.devquest.shared.error.ConflictException;
 import dev.devquest.shared.error.InvalidInputException;
 import dev.devquest.shared.error.NotFoundException;
@@ -30,13 +32,20 @@ public class MissionService {
 
 	private final ChallengeService challenges;
 
+	private final JourneyService journey;
+
+	private final AssessmentService assessments;
+
 	MissionService(MissionRepository missions, UserMissionRepository userMissions, SourceQueries sources,
-			MissionStepQueries steps, ChallengeService challenges) {
+			MissionStepQueries steps, ChallengeService challenges, JourneyService journey,
+			AssessmentService assessments) {
 		this.missions = missions;
 		this.userMissions = userMissions;
 		this.sources = sources;
 		this.steps = steps;
 		this.challenges = challenges;
+		this.journey = journey;
+		this.assessments = assessments;
 	}
 
 	@Transactional(readOnly = true)
@@ -71,6 +80,9 @@ public class MissionService {
 		Mission mission = findPublished(missionId);
 		UserMission progress = started(userId, missionId);
 		requireChallengesResolvedBefore(userId, missionId, mission.getStepCount() + 1);
+		if (!assessments.quizSubmittedOrNotRequired(userId, missionId)) {
+			throw new ConflictException("Entregue o questionário da aula para concluí-la.");
+		}
 		progress.complete(mission.getStepCount());
 		return MissionSummary.of(mission, progress);
 	}
@@ -101,8 +113,10 @@ public class MissionService {
 	@Transactional
 	public MissionSummary start(UUID userId, UUID missionId) {
 		Mission mission = findPublished(missionId);
-		UserMission progress = userMissions.findByUserIdAndMission_Id(userId, missionId)
-			.orElseGet(() -> userMissions.save(new UserMission(userId, mission)));
+		UserMission progress = userMissions.findByUserIdAndMission_Id(userId, missionId).orElseGet(() -> {
+			journey.requireLevelOpenForMission(userId, missionId);
+			return userMissions.save(new UserMission(userId, mission));
+		});
 		return MissionSummary.of(mission, progress);
 	}
 

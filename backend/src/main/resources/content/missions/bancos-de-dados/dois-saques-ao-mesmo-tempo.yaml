@@ -1,4 +1,5 @@
 slug: dois-saques-ao-mesmo-tempo
+level: nivel-2-bancos-de-dados
 concept: transacoes-isolamento
 title: Dois saques ao mesmo tempo
 objective: Prever quais anomalias de concorrência podem ocorrer em cada nível de isolamento do PostgreSQL e escolher uma correção adequada.
@@ -320,3 +321,37 @@ challenges:
     commonMistakes: |
       - Tratar erro de serialização como bug do banco.
       - Repetir só a última instrução em vez de recomeçar com uma leitura nova.
+
+quiz:
+  - slug: leitura-nao-repetivel
+    prompt: "Em Read Committed, dois `SELECT` na mesma transação podem ver valores diferentes?"
+    explanation: "Sim: cada comando vê um snapshot novo, com o que foi confirmado até ele começar."
+    options:
+      - { key: a, text: "Sim", correct: true }
+      - { key: b, text: "Não, nunca", correct: false }
+      - { key: c, text: "Só com índices", correct: false }
+      - { key: d, text: "Só em Serializable", correct: false }
+  - slug: repeatable-read-snapshot
+    prompt: "Em Repeatable Read, de quando é o snapshot que a transação enxerga?"
+    explanation: "Do início da primeira instrução da transação (sem contar comandos como BEGIN)."
+    options:
+      - { key: a, text: "Do início de cada comando", correct: false }
+      - { key: b, text: "Do início da primeira instrução da transação", correct: true }
+      - { key: c, text: "Do momento do COMMIT", correct: false }
+      - { key: d, text: "De meia-noite", correct: false }
+  - slug: for-update
+    prompt: "O que `SELECT ... FOR UPDATE` faz com as linhas lidas?"
+    explanation: "Bloqueia as linhas até o fim da transação, impedindo outras de alterá-las nesse meio tempo."
+    options:
+      - { key: a, text: "Apaga as linhas", correct: false }
+      - { key: b, text: "Bloqueia as linhas até o fim da transação", correct: true }
+      - { key: c, text: "Cria um índice", correct: false }
+      - { key: d, text: "Nada de especial", correct: false }
+  - slug: atomicidade-nao-e-isolamento
+    prompt: "Envolver SELECT e UPDATE em BEGIN/COMMIT, sem outras mudanças, impede a atualização perdida em Read Committed?"
+    explanation: "Não. A transação garante tudo ou nada, mas não impede que duas leiam o mesmo saldo antes de gravar."
+    options:
+      - { key: a, text: "Sim, sempre", correct: false }
+      - { key: b, text: "Não", correct: true }
+      - { key: c, text: "Só se houver índice", correct: false }
+      - { key: d, text: "Só no PostgreSQL 18", correct: false }

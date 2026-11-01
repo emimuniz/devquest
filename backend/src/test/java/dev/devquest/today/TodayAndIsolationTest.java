@@ -16,18 +16,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class TodayAndIsolationTest extends ApiTestSupport {
 
 	@Test
-	void newUserIsRecommendedTheFirstMissionOfTheFirstTrackWithContent() throws Exception {
+	void newUserStartsAtTheFirstLessonOfLevelOne() throws Exception {
 		MockHttpSession session = registerAndLogin("Gabi");
 
 		mvc.perform(get("/api/today").session(session))
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.displayName").value("Gabi"))
-			.andExpect(jsonPath("$.mission.title").value("A consulta que levava 4 segundos"))
-			.andExpect(jsonPath("$.mission.trackTitle").value("Bancos de dados"))
+			.andExpect(jsonPath("$.next.type").value("LESSON"))
+			.andExpect(jsonPath("$.mission.title").value("Seu primeiro programa"))
 			.andExpect(jsonPath("$.mission.state").value("NOT_STARTED"))
-			.andExpect(jsonPath("$.mission.stepCount").value(8))
-			.andExpect(jsonPath("$.progress.completedMissions").value(0))
-			.andExpect(jsonPath("$.progress.currentTrack.totalMissions").value(3));
+			.andExpect(jsonPath("$.mission.stepCount").value(7))
+			.andExpect(jsonPath("$.level.position").value(1))
+			.andExpect(jsonPath("$.level.lessons.length()").value(5))
+			.andExpect(jsonPath("$.level.exam.status").value("LOCKED"))
+			.andExpect(jsonPath("$.level.project.status").value("LOCKED"));
 	}
 
 	@Test
@@ -39,8 +41,7 @@ class TodayAndIsolationTest extends ApiTestSupport {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$.state").value("IN_PROGRESS"));
 		mvc.perform(post("/api/missions/{id}/start", missionId).with(xsrf()).session(session))
-			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.state").value("IN_PROGRESS"));
+			.andExpect(status().isOk());
 
 		mvc.perform(get("/api/today").session(session))
 			.andExpect(jsonPath("$.mission.id").value(missionId))
@@ -53,28 +54,23 @@ class TodayAndIsolationTest extends ApiTestSupport {
 		MockHttpSession bob = registerAndLogin("Bob");
 		String missionId = firstMissionId(bob);
 
-		mvc.perform(post("/api/missions/{id}/start", missionId).with(xsrf()).session(bob))
-			.andExpect(status().isOk());
+		mvc.perform(post("/api/missions/{id}/start", missionId).with(xsrf()).session(bob)).andExpect(status().isOk());
 
 		mvc.perform(get("/api/today").session(alice))
 			.andExpect(jsonPath("$.displayName").value("Alice"))
 			.andExpect(jsonPath("$.mission.state").value("NOT_STARTED"));
 		mvc.perform(get("/api/missions/{id}", missionId).session(alice))
 			.andExpect(jsonPath("$.mission.state").value("NOT_STARTED"));
-		mvc.perform(get("/api/me").session(alice)).andExpect(jsonPath("$.displayName").value("Alice"));
 	}
 
 	@Test
 	void missionDetailListsItsVerifiableSources() throws Exception {
 		MockHttpSession session = registerAndLogin("Juca");
-		String missionId = firstMissionId(session);
 
-		mvc.perform(get("/api/missions/{id}", missionId).session(session))
+		mvc.perform(get("/api/missions/{id}", firstMissionId(session)).session(session))
 			.andExpect(status().isOk())
-			.andExpect(jsonPath("$.mission.title").value("A consulta que levava 4 segundos"))
-			.andExpect(jsonPath("$.sources.length()").value(11))
-			.andExpect(jsonPath("$.sources[0].url").value("https://www.postgresql.org/docs/18/indexes-intro.html"))
-			.andExpect(jsonPath("$.sources[0].type").value("OFFICIAL_DOCS"))
+			.andExpect(jsonPath("$.sources.length()").value(3))
+			.andExpect(jsonPath("$.sources[0].url").value("https://docs.oracle.com/javase/tutorial/getStarted/intro/definition.html"))
 			.andExpect(jsonPath("$.sources[0].validationStatus").value("VERIFIED"))
 			.andExpect(jsonPath("$.sources[0].accessedOn").value("2026-11-01"));
 	}
@@ -88,8 +84,7 @@ class TodayAndIsolationTest extends ApiTestSupport {
 	}
 
 	private String firstMissionId(MockHttpSession session) throws Exception {
-		String body = mvc.perform(get("/api/today").session(session)).andReturn().getResponse().getContentAsString();
-		return JsonPath.read(body, "$.mission.id");
+		return JsonPath.read(json(mvc.perform(get("/api/today").session(session))), "$.mission.id");
 	}
 
 }

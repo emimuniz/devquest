@@ -78,13 +78,57 @@ export type Step = {
   challenge: Challenge | null
 }
 
+export type StepStatus = 'LOCKED' | 'AVAILABLE' | 'DONE'
+export type NextStepType = 'LESSON' | 'EXAM' | 'PROJECT' | 'DONE'
+
+export type LevelView = {
+  id: string
+  position: number
+  title: string
+  description: string
+  passScore: number
+  status: 'LOCKED' | 'IN_PROGRESS' | 'COMPLETED'
+  lessons: { missionId: string; title: string; completed: boolean; quizBestScore: number | null }[]
+  exam: { status: StepStatus; bestScore: number | null; attempts: number; questionCount: number }
+  project: { id: string; title: string; status: StepStatus } | null
+}
+
+export type NextStep = { type: NextStepType; levelId: string | null; missionId: string | null }
+
 export type Today = {
   displayName: string
   mission: MissionSummary | null
-  progress: {
-    completedMissions: number
-    currentTrack: { title: string; completedMissions: number; totalMissions: number } | null
-  }
+  level: LevelView | null
+  next: NextStep
+}
+
+export type Journey = { levels: LevelView[]; next: NextStep }
+
+export type Attempt = {
+  id: string
+  kind: 'QUIZ' | 'EXAM'
+  submitted: boolean
+  score: number | null
+  passed: boolean | null
+  passScore: number
+  questions: {
+    id: string
+    prompt: string
+    options: { key: string; text: string }[]
+    chosen: string | null
+    correctOption: string | null
+    explanation: string | null
+  }[]
+}
+
+export type ProjectDetail = {
+  id: string
+  title: string
+  brief: string
+  requirements: string[]
+  questions: string[]
+  status: StepStatus
+  submission: { repoUrl: string; answers: string[]; submittedAt: string } | null
 }
 
 export const levelLabels: Record<TechnicalLevel, string> = {
@@ -141,3 +185,6 @@ export const claimLabels: Record<ClaimKind, string> = {
   OPINION: 'Opinião',
   HYPOTHETICAL: 'Cenário fictício',
 }
+
+/** Nota no formato brasileiro: 7,5. */
+export const formatScore = (score: number) => score.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })

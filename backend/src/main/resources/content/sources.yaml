@@ -163,3 +163,102 @@ sources:
     validation: VERIFIED
     summary: "Locks de tabela e de linha, incluindo SELECT ... FOR UPDATE, que impede outras transações de alterar as linhas até o fim da transação."
 
+  - slug: java-tutorial-about
+    type: OFFICIAL_DOCS
+    title: "The Java Tutorials — About the Java Technology"
+    author: Oracle
+    url: https://docs.oracle.com/javase/tutorial/getStarted/intro/definition.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "O código-fonte .java é compilado pelo javac em arquivos .class com bytecode, executados pela JVM; a mesma .class roda em vários sistemas operacionais."
+
+  - slug: java-tutorial-hello
+    type: OFFICIAL_DOCS
+    title: "The Java Tutorials — A Closer Look at the \"Hello World!\" Application"
+    author: Oracle
+    url: https://docs.oracle.com/javase/tutorial/getStarted/application/index.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "As partes de um programa mínimo: comentários, a definição da classe e o método main."
+
+  - slug: jep-330
+    type: OFFICIAL_DOCS
+    title: "JEP 330: Launch Single-File Source-Code Programs"
+    author: OpenJDK
+    url: https://openjdk.org/jeps/330
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "Desde o JDK 11, o comando java executa diretamente um programa contido num único arquivo .java."
+
+  - slug: java-tutorial-variables
+    type: OFFICIAL_DOCS
+    title: "The Java Tutorials — Variables"
+    author: Oracle
+    url: https://docs.oracle.com/javase/tutorial/java/nutsandbolts/variables.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "Tipos de variáveis e regras de nomes; nomes de variáveis diferenciam maiúsculas de minúsculas."
+
+  - slug: java-tutorial-datatypes
+    type: OFFICIAL_DOCS
+    title: "The Java Tutorials — Primitive Data Types"
+    author: Oracle
+    url: https://docs.oracle.com/javase/tutorial/java/nutsandbolts/datatypes.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "Os oito tipos primitivos (int tem 32 bits), o suporte especial a String e a regra de que variáveis locais precisam receber valor antes do uso."
+
+  - slug: java-tutorial-operators
+    type: OFFICIAL_DOCS
+    title: "The Java Tutorials — Assignment, Arithmetic, and Unary Operators"
+    author: Oracle
+    url: https://docs.oracle.com/javase/tutorial/java/nutsandbolts/op1.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "Operadores aritméticos (+, -, *, /, %), concatenação de String com + e o operador de resto."
+
+  - slug: java-tutorial-conditional-operators
+    type: OFFICIAL_DOCS
+    title: "The Java Tutorials — Equality, Relational, and Conditional Operators"
+    author: Oracle
+    url: https://docs.oracle.com/javase/tutorial/java/nutsandbolts/op2.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "Operadores de igualdade e comparação (==, !=, >, <, >=, <=) e condicionais (&&, ||)."
+
+  - slug: jls-division
+    type: OFFICIAL_DOCS
+    title: "The Java Language Specification, Java SE 21 — 15.17.2 Division Operator /"
+    author: Oracle
+    url: https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.17.2
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "A divisão entre inteiros arredonda em direção a zero (descarta a parte decimal)."
+
+  - slug: java-tutorial-if
+    type: OFFICIAL_DOCS
+    title: "The Java Tutorials — The if-then and if-then-else Statements"
+    author: Oracle
+    url: https://docs.oracle.com/javase/tutorial/java/nutsandbolts/if.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "if executa um bloco quando a condição é verdadeira; else oferece um caminho alternativo; esquecer as chaves é um erro comum."
+
+  - slug: java-tutorial-while
+    type: OFFICIAL_DOCS
+    title: "The Java Tutorials — The while and do-while Statements"
+    author: Oracle
+    url: https://docs.oracle.com/javase/tutorial/java/nutsandbolts/while.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "while repete enquanto a condição for verdadeira; do-while testa no fim e executa o bloco pelo menos uma vez."
+
+  - slug: java-tutorial-for
+    type: OFFICIAL_DOCS
+    title: "The Java Tutorials — The for Statement"
+    author: Oracle
+    url: https://docs.oracle.com/javase/tutorial/java/nutsandbolts/for.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "Estrutura do for: inicialização (uma vez), condição de término (encerra quando falsa) e incremento a cada volta."
+
