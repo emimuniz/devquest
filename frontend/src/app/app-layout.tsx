@@ -7,6 +7,7 @@ import { cn } from 'cn'
 
 const navItems = [
   { to: '/', label: 'Hoje' },
+  { to: '/jogo', label: 'Escola' },
   { to: '/perfil', label: 'Perfil' },
 ]
 

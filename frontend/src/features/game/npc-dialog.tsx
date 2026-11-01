@@ -1,0 +1,137 @@
+import { useEffect, useRef, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { MissionMeta } from '@/features/missions/mission-meta'
+import { useStartMission } from '@/features/missions/use-start-mission'
+import { api } from '@/lib/api'
+import type { Today } from '@/lib/types'
+import type { Interactable } from './world/map'
+
+const buttonClass =
+  'rounded-md border-2 border-[#5a361e] px-3 py-1.5 text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-[#2f6f73] disabled:opacity-60'
+const primaryButton = `${buttonClass} bg-[#2f6f73] text-white hover:bg-[#25595c]`
+const secondaryButton = `${buttonClass} bg-[#fff8e1] text-[#2b1d12] hover:bg-[#f3e7c6]`
+
+/**
+ * Caixa de diálogo do jogo. Fica fora do canvas para ser acessível: foco gerenciado,
+ * Esc fecha, botões funcionam por teclado.
+ */
+export function NpcDialog({ interactable, onClose }: { interactable: Interactable; onClose: () => void }) {
+  const [line, setLine] = useState(0)
+  const primary = useRef<HTMLButtonElement>(null)
+  const atEnd = line >= interactable.lines.length - 1
+  const offersLesson = atEnd && interactable.action === 'today-mission'
+
+  useEffect(() => {
+    primary.current?.focus()
+  }, [line])
+
+  // No window, e não no diálogo: Esc fecha mesmo que o foco tenha ficado fora dele.
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [onClose])
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="npc-name"
+      className="absolute inset-x-4 bottom-4 mx-auto grid max-w-xl gap-3 rounded-xl border-4 border-[#5a361e] bg-[#fff8e1] p-4 text-[#2b1d12] shadow-xl"
+    >
+      <h2 id="npc-name" className="font-bold">
+        {interactable.name}
+      </h2>
+      <p aria-live="polite">{interactable.lines[line]}</p>
+      {offersLesson ? (
+        <TodayLesson primary={primary} onClose={onClose} />
+      ) : (
+        <div className="flex justify-end gap-2">
+          {atEnd ? (
+            <button ref={primary} className={primaryButton} onClick={onClose}>
+              Fechar
+            </button>
+          ) : (
+            <>
+              <button className={secondaryButton} onClick={onClose}>
+                Sair
+              </button>
+              <button ref={primary} className={primaryButton} onClick={() => setLine(line + 1)}>
+                Continuar
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function TodayLesson({
+  primary,
+  onClose,
+}: {
+  primary: React.RefObject<HTMLButtonElement | null>
+  onClose: () => void
+}) {
+  const today = useQuery({ queryKey: ['today'], queryFn: () => api<Today>('/today') })
+  const start = useStartMission()
+
+  useEffect(() => {
+    primary.current?.focus()
+  }, [today.status, primary])
+
+  if (today.isPending) return <p role="status">Procurando a aula de hoje…</p>
+
+  if (today.isError || !today.data.mission) {
+    return (
+      <>
+        <p>
+          {today.isError
+            ? `Não consegui encontrar sua aula agora: ${today.error.message}`
+            : 'Você concluiu todas as aulas disponíveis por enquanto. Novas aulas chegam em breve!'}
+        </p>
+        <div className="flex justify-end">
+          <button ref={primary} className={primaryButton} onClick={onClose}>
+            Fechar
+          </button>
+        </div>
+      </>
+    )
+  }
+
+  const mission = today.data.mission
+  const inProgress = mission.state === 'IN_PROGRESS'
+  return (
+    <div className="grid gap-3 rounded-lg border-2 border-dashed border-[#c4a97f] p-3">
+      <p className="text-sm font-semibold uppercase tracking-wide text-[#7b5a3a]">
+        {inProgress ? 'Aula em andamento' : 'Aula de hoje'} · {mission.trackTitle}
+      </p>
+      <h3 className="text-lg font-bold">{mission.title}</h3>
+      <p className="text-sm">{mission.objective}</p>
+      <div className="[&_*]:text-[#5a4632]">
+        <MissionMeta mission={mission} />
+      </div>
+      {start.isError && (
+        <p role="alert" className="text-sm text-[#a12d1f]">
+          {start.error.message}
+        </p>
+      )}
+      <div className="flex justify-end gap-2">
+        <button className={secondaryButton} onClick={onClose}>
+          Agora não
+        </button>
+        <button
+          ref={primary}
+          className={primaryButton}
+          onClick={() => start.mutate(mission.id)}
+          disabled={start.isPending}
+        >
+          {inProgress ? 'Continuar aula' : 'Começar aula'}
+        </button>
+      </div>
+    </div>
+  )
+}

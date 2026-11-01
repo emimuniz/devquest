@@ -6,15 +6,17 @@
 - [x] **1.1** Monorepo, Docker Compose, CI
 - [x] **1.2** Cadastro, login, logout, perfil e preferências; testes de auth e isolamento
 - [x] **1.3** Tela "Hoje" com missão real do banco, começar/continuar, estados de carregamento/erro/vazio
+- [x] **Protótipo do modo jogo** — Escola Técnica explorável (Phaser 4), personagens com diálogos, Profª Helena oferece a aula do dia (ADR 0005)
+- [x] **2.2/2.3 (backend)** Etapas, desafios com feedback por alternativa, dicas progressivas, "não sei" com solução comentada, bloqueio de avanço sem resolver, conclusão de missão
 - [x] **2.1** Fontes, etapas e desafios no banco; importador validado de YAML; 3 missões completas de Bancos de dados com fontes da documentação do PostgreSQL 18; fontes exibidas na missão
 
 ## Próximas entregas
 
-- [ ] **2.2** `mission_step` + player das 7 etapas, salvando a etapa atual e permitindo retomar
-- [ ] **2.3** Desafios (múltipla escolha, previsão de saída, análise de SQL), avaliação determinística, dicas progressivas, histórico de tentativas, conclusão da missão
+- [ ] **2.2/2.3 (frontend)** Player das etapas com Markdown, desafios, dicas e "não sei", aberto pela aula no jogo e pelo modo painel
 - [ ] **2.4** Evidências de domínio e revisão espaçada configurável, com motivo visível; recomendação considerando pré-requisitos e revisões
 - [ ] **Fase 3** Professor de IA (ver ADR 0004)
-- [ ] **Fase 4** Dupla: convite, duelo, cooperativo, professor e aluno; decidir hospedagem compartilhada
+- [ ] **Modo jogo, próximos passos** — sala de aula como cena própria, caderno de revisões, mapa do Estágio (Ato 2), estado dos prédios refletindo domínio, arte definitiva (pacote CC0 baixado manualmente ou arte própria)
+- [ ] **Fase 4** Dupla (com presença em tempo real no jogo): convite, duelo, cooperativo, professor e aluno; decidir hospedagem compartilhada
 - [ ] **Fase 5** XP, níveis, conquistas, metas e projetos
 
 ## Pendências técnicas

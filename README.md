@@ -3,6 +3,9 @@
 Plataforma gamificada para estudar engenharia de software em missões curtas, com revisão espaçada,
 professor de IA e estudo em dupla.
 
+> **Modo jogo (protótipo):** em `/jogo` (link "Escola"), explore a Escola Técnica e fale com a
+> Profª Helena para começar a aula do dia. Setas/WASD para andar, E ou Espaço para interagir.
+>
 > **Estado atual:** Fase 1 e entrega 2.1 concluídas: cadastro, login, perfil, tela "Hoje", início de missão,
 > 3 missões completas de Bancos de dados com fontes verificadas. O player das etapas e a resposta aos desafios
 > chegam nas entregas 2.2 e 2.3. Veja [docs/backlog.md](docs/backlog.md).
@@ -14,6 +17,7 @@ professor de IA e estudo em dupla.
 | Backend | Java 25, Spring Boot 4.1 (Web MVC, Security, Data JPA, Validation), Flyway |
 | Banco | PostgreSQL 18 |
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui (Radix), TanStack Query, React Router |
+| Modo jogo | Phaser 4 (carregado só na rota `/jogo`) |
 | Testes | JUnit 5 + Testcontainers (Postgres real), Vitest + Testing Library |
 | Infra | Docker Compose, GitHub Actions |
 

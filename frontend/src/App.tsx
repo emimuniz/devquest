@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import { AppLayout } from '@/app/app-layout'
@@ -7,7 +8,11 @@ import { RequireAuth } from '@/features/auth/require-auth'
 import { MissionPage } from '@/features/missions/mission-page'
 import { ProfilePage } from '@/features/profile/profile-page'
 import { TodayPage } from '@/features/today/today-page'
+import { LoadingState } from '@/components/query-state'
 import { ApiError } from '@/lib/api'
+
+// Carregado sob demanda: quem usa só o modo painel não baixa o motor do jogo.
+const GamePage = lazy(() => import('@/features/game/game-page'))
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -26,6 +31,14 @@ export default function App() {
           <Route path="/entrar" element={<LoginPage />} />
           <Route path="/cadastro" element={<RegisterPage />} />
           <Route element={<RequireAuth />}>
+            <Route
+              path="jogo"
+              element={
+                <Suspense fallback={<LoadingState label="Abrindo a escola…" />}>
+                  <GamePage />
+                </Suspense>
+              }
+            />
             <Route element={<AppLayout />}>
               <Route index element={<TodayPage />} />
               <Route path="missoes/:missionId" element={<MissionPage />} />
