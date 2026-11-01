@@ -1,0 +1,322 @@
+slug: dois-saques-ao-mesmo-tempo
+concept: transacoes-isolamento
+title: Dois saques ao mesmo tempo
+objective: Prever quais anomalias de concorrência podem ocorrer em cada nível de isolamento do PostgreSQL e escolher uma correção adequada.
+estimatedMinutes: 25
+difficulty: MEDIUM
+position: 1
+status: PUBLISHED
+references:
+  - pg-transaction-iso
+  - pg-mvcc-intro
+  - pg-explicit-locking
+
+steps:
+  - kind: CURIOSITY
+    title: O saldo que pagou duas vezes
+    claim: HYPOTHETICAL
+    body: |
+      O serviço de saque de uma carteira digital faz o seguinte, dentro de uma transação
+      *(pseudocódigo)*:
+
+      ```java
+      long saldo = db.query("SELECT saldo FROM contas WHERE id = ?", contaId);
+      if (saldo >= valor) {
+          db.update("UPDATE contas SET saldo = ? WHERE id = ?", saldo - valor, contaId);
+      }
+      ```
+
+      A conta tem saldo **100**. Duas requisições de saque de **80** chegam quase juntas: um clique duplo
+      ou um retry automático do app. **As duas são aprovadas.** O saldo final fica em 20, mas foram
+      sacados 160.
+
+      > Cenário fictício, inspirado num problema clássico de concorrência.
+
+      **Antes de continuar, pense:** cada requisição roda numa transação. Como as duas passaram?
+
+  - kind: EXPLANATION
+    title: Transações e níveis de isolamento
+    claim: FACT
+    sources: [pg-transaction-iso]
+    body: |
+      Uma transação agrupa operações que devem acontecer **todas ou nenhuma**. O **nível de isolamento**
+      define o que uma transação enxerga das outras que rodam ao mesmo tempo.
+
+      **Anomalias** que a documentação descreve:
+
+      - **Leitura suja:** ler dados que outra transação ainda não confirmou (sem commit).
+      - **Leitura não repetível:** ler a mesma linha duas vezes e encontrar valores diferentes, porque
+        outra transação confirmou uma alteração no meio do caminho.
+      - **Leitura fantasma:** repetir uma consulta e o *conjunto* de linhas retornadas mudar.
+      - **Anomalia de serialização:** o resultado de várias transações confirmadas não corresponde a
+        nenhuma ordem em que elas pudessem ter rodado uma de cada vez.
+
+      **No PostgreSQL:**
+
+      | Nível | Leitura suja | Não repetível | Fantasma | Anomalia de serialização |
+      |---|---|---|---|---|
+      | Read Committed **(padrão)** | não ocorre | pode ocorrer | pode ocorrer | pode ocorrer |
+      | Repeatable Read | não ocorre | não ocorre | não ocorre* | pode ocorrer |
+      | Serializable | não ocorre | não ocorre | não ocorre | não ocorre |
+
+      \* O padrão SQL permite leitura fantasma em Repeatable Read, mas a implementação do PostgreSQL não.
+      E o Read Uncommitted do PostgreSQL se comporta como Read Committed.
+
+  - kind: INTERNALS
+    title: "Por baixo dos panos: snapshots e UPDATE concorrente"
+    claim: FACT
+    sources: [pg-mvcc-intro, pg-transaction-iso]
+    body: |
+      O PostgreSQL usa **MVCC** (controle de concorrência multiversão). Cada instrução enxerga um
+      **snapshot**, uma versão consistente dos dados. Uma consequência importante: **leitura não bloqueia
+      escrita, e escrita não bloqueia leitura.**
+
+      - **Read Committed:** cada comando vê um snapshot tirado **no início daquele comando**. Dois `SELECT`
+        na mesma transação podem ver dados diferentes.
+      - **Repeatable Read:** a transação inteira usa o snapshot tirado no início da sua **primeira**
+        instrução (sem contar comandos como `BEGIN`).
+
+      **E quando dois `UPDATE` miram a mesma linha?** O segundo espera o primeiro terminar. Depois disso:
+
+      - **Read Committed:** se o primeiro confirmou, o segundo **reavalia o `WHERE` na nova versão da
+        linha** e, se ela ainda corresponder, aplica a alteração sobre essa nova versão.
+      - **Repeatable Read:** se o primeiro alterou a linha e confirmou, o segundo falha com
+        `ERROR: could not serialize access due to concurrent update`. A aplicação deve **repetir a
+        transação inteira**.
+
+      **A história do saque, em Read Committed:**
+
+      ```text
+      T1: SELECT saldo  → 100
+      T2: SELECT saldo  → 100
+      T1: UPDATE contas SET saldo = 20 WHERE id = 1     (20 foi calculado na aplicação)
+      T1: COMMIT
+      T2: UPDATE contas SET saldo = 20 WHERE id = 1     (WHERE id = 1 continua verdadeiro)
+      T2: COMMIT                                         → dois saques aprovados, saldo 20
+      ```
+
+      O banco fez exatamente o que foi pedido: gravar 20. O erro está em decidir com base num valor lido
+      que já não era atual. Esse padrão de corrida é conhecido como **atualização perdida** (*lost
+      update*).
+
+  - kind: EXPERIMENT
+    title: "Previsão: o que a sessão A vê?"
+    claim: HYPOTHETICAL
+    challenge: leitura-nao-repetivel
+    body: |
+      Duas sessões, uma linha. Preveja o resultado antes de olhar as explicações.
+
+  - kind: CHALLENGE
+    title: "Desafio: qual correção não funciona?"
+    claim: HYPOTHETICAL
+    challenge: qual-nao-resolve
+    body: |
+      Existem várias formas válidas de corrigir o saque duplo. Encontre a que **parece** correção, mas
+      não é.
+
+  - kind: CHALLENGE
+    title: "Desafio: o erro no log"
+    claim: HYPOTHETICAL
+    challenge: erro-de-serializacao
+    body: |
+      Depois de uma das correções, um erro novo aparece no log. Decida o que o serviço deve fazer.
+
+  - kind: FEEDBACK
+    title: Comparando as soluções
+    claim: INTERPRETATION
+    sources: [pg-transaction-iso, pg-explicit-locking]
+    body: |
+      Três correções funcionam. Cada uma tem seu custo.
+
+      | Abordagem | Quando brilha | Custo |
+      |---|---|---|
+      | `UPDATE ... SET saldo = saldo - 80 WHERE id = 1 AND saldo >= 80` e checar as linhas afetadas | A regra cabe num `WHERE` | Nenhum lock explícito, uma instrução. Mas regras complexas não cabem aí. |
+      | `SELECT ... FOR UPDATE` e depois decidir | A decisão precisa de dados lidos e de lógica na aplicação | Bloqueia a linha até o fim da transação. Mantenha a transação curta, porque linhas muito disputadas viram fila. |
+      | Repeatable Read ou Serializable com retry | Proteção contra anomalias que você não previu | A aplicação precisa saber repetir a transação, e a disputa gera retries. |
+
+      **Opinião:** a requisição duplicada (clique duplo, retry do app) também merece tratamento antes de
+      chegar ao banco, por exemplo com uma **chave de idempotência**. Esse assunto é da trilha Backend e
+      APIs.
+
+  - kind: SUMMARY
+    title: O que levar desta missão
+    claim: INTERPRETATION
+    body: |
+      - Estar dentro de uma transação **não** impede a atualização perdida em Read Committed, o nível
+        padrão.
+      - Em Read Committed, cada comando vê um snapshot novo. Em Repeatable Read, a transação inteira usa
+        o mesmo snapshot.
+      - Um `UPDATE` concorrente em Read Committed reavalia o `WHERE` na nova versão da linha. Use isso a
+        seu favor com updates condicionais.
+      - Em Repeatable Read e Serializable, erros de serialização são esperados: repita a transação
+        inteira.
+
+      **Pergunta de recuperação** (responda sem consultar o texto): explique com suas palavras por que
+      `UPDATE contas SET saldo = saldo - 80 WHERE id = 1 AND saldo >= 80` impede o saque duplo mesmo em
+      Read Committed.
+
+challenges:
+  - slug: leitura-nao-repetivel
+    format: CODE_OUTPUT
+    difficulty: EASY
+    objective: Prever o efeito do snapshot por comando no Read Committed.
+    prompt: |
+      A conta 1 tem saldo 100. As duas sessões usam o nível padrão (Read Committed):
+
+      ```sql
+      -- Sessão A                                  -- Sessão B
+      BEGIN;
+      SELECT saldo FROM contas WHERE id = 1;  -- 100
+                                                   UPDATE contas SET saldo = 50 WHERE id = 1;  -- autocommit
+      SELECT saldo FROM contas WHERE id = 1;  -- ?
+      ```
+
+      O que o segundo `SELECT` da sessão A devolve?
+    criteria: |
+      Saber que, em Read Committed, cada comando vê o que já estava confirmado quando ele começou.
+    hints:
+      - Em Read Committed, o snapshot é tirado por transação ou por comando?
+      - A alteração da sessão B já estava confirmada quando o segundo SELECT começou?
+    options:
+      - key: a
+        text: "100"
+        correct: false
+        explanation: |
+          Isso aconteceria em **Repeatable Read**, em que a transação inteira usa o snapshot da primeira
+          instrução. Em Read Committed, cada comando tira um snapshot novo.
+      - key: b
+        text: "50"
+        correct: true
+        explanation: |
+          Correto. O segundo `SELECT` vê os dados confirmados até o momento em que ele começou, incluindo a
+          alteração da sessão B. Isso é uma **leitura não repetível**, permitida em Read Committed.
+      - key: c
+        text: O SELECT fica esperando até a sessão A terminar.
+        correct: false
+        explanation: |
+          No MVCC, leitura não bloqueia escrita, e escrita não bloqueia leitura. Ninguém espera neste
+          cenário.
+      - key: d
+        text: Erro de serialização.
+        correct: false
+        explanation: |
+          Erros de serialização acontecem em Repeatable Read e Serializable, e em geral ao **escrever**
+          uma linha alterada por outra transação. Um `SELECT` em Read Committed não gera esse erro.
+    solution: |
+      **50.** Em Read Committed, cada comando enxerga o que já estava confirmado quando ele começou. Por
+      isso o código do saque, que lê e depois decide, pode decidir com base em um valor que já mudou.
+    commonMistakes: |
+      - Achar que `BEGIN` "congela" os dados lidos. Isso só vale a partir de Repeatable Read.
+      - Achar que a escrita da sessão B precisa esperar a leitura da sessão A.
+
+  - slug: qual-nao-resolve
+    format: BUG_HUNT
+    difficulty: MEDIUM
+    objective: Avaliar correções para uma atualização perdida e reconhecer a que não protege.
+    prompt: |
+      Com o PostgreSQL no nível padrão (Read Committed), qual mudança **não** impede o saque duplo da
+      história?
+
+      ```java
+      long saldo = db.query("SELECT saldo FROM contas WHERE id = ?", contaId);
+      if (saldo >= valor) {
+          db.update("UPDATE contas SET saldo = ? WHERE id = ?", saldo - valor, contaId);
+      }
+      ```
+    criteria: |
+      Distinguir correções que coordenam o acesso à linha (lock, update condicional, isolamento com
+      retry) da que só agrupa os comandos sem mudar o que cada um enxerga.
+    hints:
+      - Simule as duas transações passo a passo para cada alternativa.
+      - Um SELECT comum dentro de uma transação bloqueia a linha lida?
+    options:
+      - key: a
+        text: Envolver o SELECT e o UPDATE em `BEGIN ... COMMIT`, sem outras mudanças.
+        correct: true
+        explanation: |
+          Correto, esta **não** resolve. Em Read Committed, o `SELECT` comum não bloqueia a linha e cada
+          comando vê um snapshot novo. As duas transações leem 100 e gravam 20, exatamente como na
+          história.
+      - key: b
+        text: |
+          Trocar por `UPDATE contas SET saldo = saldo - 80 WHERE id = 1 AND saldo >= 80` e recusar o saque
+          quando nenhuma linha for afetada.
+        correct: false
+        explanation: |
+          Esta resolve. O segundo `UPDATE` espera o primeiro, reavalia o `WHERE` na nova versão
+          (saldo 20) e não encontra linha que satisfaça `saldo >= 80`: 0 linhas afetadas, saque recusado.
+      - key: c
+        text: Ler com `SELECT saldo FROM contas WHERE id = 1 FOR UPDATE` antes de decidir.
+        correct: false
+        explanation: |
+          Esta resolve. `FOR UPDATE` bloqueia a linha até o fim da transação. A segunda transação espera e,
+          em Read Committed, recebe a versão já atualizada (saldo 20), então recusa o saque.
+      - key: d
+        text: |
+          Usar Repeatable Read e repetir a transação inteira quando ocorrer erro de serialização.
+        correct: false
+        explanation: |
+          Esta resolve. O `UPDATE` da segunda transação falha com erro de serialização. Na nova tentativa,
+          ela lê o saldo 20 e recusa o saque.
+    solution: |
+      A alternativa **a** é a única que não protege. Uma transação garante "tudo ou nada", mas não muda o
+      que cada comando enxerga em Read Committed, nem bloqueia linhas lidas por um `SELECT` comum. As
+      outras três funcionam por mecanismos diferentes: reavaliação do `WHERE`, lock de linha e erro com
+      retry.
+    commonMistakes: |
+      - Confundir atomicidade ("tudo ou nada") com isolamento ("o que cada transação enxerga").
+      - Achar que só existe uma correção válida. Aqui há três, com trade-offs diferentes.
+
+  - slug: erro-de-serializacao
+    format: LOG_READING
+    difficulty: MEDIUM
+    objective: Reagir corretamente a uma falha de serialização.
+    prompt: |
+      O serviço de saque passou a usar `REPEATABLE READ`. Em horários de pico, aparece no log
+      *(log fictício)*:
+
+      ```text
+      14:02:11.481 WARN  saque-service  falha ao debitar conta=1
+      org.postgresql.util.PSQLException: ERROR: could not serialize access due to concurrent update
+      ```
+
+      O que o serviço deve fazer ao receber esse erro?
+    criteria: |
+      Reconhecer o erro como esperado nesse nível de isolamento e responder repetindo a transação inteira,
+      com um limite de tentativas.
+    hints:
+      - Depois do erro, a transação atual ainda pode continuar?
+      - Na nova tentativa, o que a transação vai enxergar como saldo?
+    options:
+      - key: a
+        text: Repetir apenas o UPDATE que falhou.
+        correct: false
+        explanation: |
+          A transação foi abortada pelo erro. Além disso, a decisão foi tomada com base num saldo lido
+          antes da alteração concorrente. É preciso ler de novo, ou seja, recomeçar a transação.
+      - key: b
+        text: Desfazer a transação e repeti-la inteira desde o início, com um limite de tentativas.
+        correct: true
+        explanation: |
+          Correto. É o que a documentação orienta: abortar e repetir a transação inteira. Na nova tentativa,
+          ela já enxerga a alteração confirmada. O limite de tentativas evita repetições sem fim em caso de
+          disputa intensa.
+      - key: c
+        text: Mudar para READ UNCOMMITTED para o erro desaparecer.
+        correct: false
+        explanation: |
+          No PostgreSQL, Read Uncommitted se comporta como Read Committed. O erro sumiria, mas a
+          atualização perdida voltaria.
+      - key: d
+        text: Registrar o erro e seguir. É um falso alarme do driver.
+        correct: false
+        explanation: |
+          Não é falso alarme. O banco recusou uma escrita que geraria um resultado inconsistente, e
+          ignorar o erro significa não processar o saque nem avisar ninguém.
+    solution: |
+      Erros de serialização fazem parte do contrato de Repeatable Read e Serializable. A aplicação deve
+      tratá-los: fazer rollback e repetir **a transação inteira**, com limite de tentativas e,
+      idealmente, um pequeno intervalo entre elas.
+    commonMistakes: |
+      - Tratar erro de serialização como bug do banco.
+      - Repetir só a última instrução em vez de recomeçar com uma leitura nova.

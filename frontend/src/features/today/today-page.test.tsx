@@ -14,6 +14,7 @@ const mission: MissionSummary = {
   conceptTitle: 'Índices B-tree',
   estimatedMinutes: 20,
   difficulty: 'EASY',
+  stepCount: 8,
   state: 'NOT_STARTED',
   currentStep: 0,
 }
@@ -44,6 +45,7 @@ describe('TodayPage', () => {
     expect(await screen.findByRole('heading', { name: 'A consulta que levava 4 segundos' })).toBeInTheDocument()
     expect(screen.getByText('~20 min')).toBeInTheDocument()
     expect(screen.getByText('0 de 3 missões')).toBeInTheDocument()
+    expect(screen.getByText('8 etapas')).toBeInTheDocument()
     expect(screen.getAllByRole('button')).toHaveLength(1)
     expect(screen.getByRole('button', { name: /começar missão/i })).toBeEnabled()
   })

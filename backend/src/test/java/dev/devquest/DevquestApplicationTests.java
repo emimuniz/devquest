@@ -1,12 +1,8 @@
 package dev.devquest;
 
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
 
-@Import(TestcontainersConfiguration.class)
-@SpringBootTest
-class DevquestApplicationTests {
+class DevquestApplicationTests extends ApiTestSupport {
 
 	@Test
 	void contextLoads() {

@@ -22,8 +22,27 @@ export type MissionSummary = {
   conceptTitle: string
   estimatedMinutes: number
   difficulty: Difficulty
+  stepCount: number
   state: MissionState
   currentStep: number
+}
+
+export type SourceType = 'OFFICIAL_DOCS' | 'ARTICLE' | 'X_POST' | 'REPOSITORY' | 'BOOK' | 'RESEARCH'
+export type ValidationStatus = 'UNVERIFIED' | 'VERIFIED' | 'DISPUTED'
+
+export type Source = {
+  title: string
+  author: string | null
+  url: string
+  type: SourceType
+  publishedOn: string | null
+  accessedOn: string
+  validationStatus: ValidationStatus
+}
+
+export type MissionDetail = {
+  mission: MissionSummary
+  sources: Source[]
 }
 
 export type Today = {
@@ -56,4 +75,19 @@ export const difficultyLabels: Record<Difficulty, string> = {
   EASY: 'Fácil',
   MEDIUM: 'Média',
   HARD: 'Difícil',
+}
+
+export const sourceTypeLabels: Record<SourceType, string> = {
+  OFFICIAL_DOCS: 'Documentação oficial',
+  ARTICLE: 'Artigo',
+  X_POST: 'Publicação no X',
+  REPOSITORY: 'Repositório',
+  BOOK: 'Livro',
+  RESEARCH: 'Pesquisa',
+}
+
+export const validationLabels: Record<ValidationStatus, string> = {
+  VERIFIED: 'Verificada',
+  UNVERIFIED: 'Não verificada',
+  DISPUTED: 'Contestada',
 }

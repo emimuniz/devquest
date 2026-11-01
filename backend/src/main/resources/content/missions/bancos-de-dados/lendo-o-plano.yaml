@@ -1,0 +1,275 @@
+slug: lendo-o-plano
+concept: planos-de-execucao
+title: Lendo o plano de execução
+objective: Interpretar a saída do EXPLAIN ANALYZE para identificar Seq Scan, Index Scan e estimativas de linhas erradas.
+estimatedMinutes: 20
+difficulty: MEDIUM
+position: 1
+status: PUBLISHED
+references:
+  - pg-using-explain
+  - pg-sql-explain
+  - pg-planner-stats
+  - pg-indexes-examine
+  - pg-auto-explain
+  - pg-stat-statements
+
+steps:
+  - kind: CURIOSITY
+    title: O índice existe. O banco ignorou.
+    claim: HYPOTHETICAL
+    body: |
+      Uma pessoa do time cria um índice em `pedidos (status)` para acelerar um relatório:
+
+      ```sql
+      SELECT * FROM pedidos WHERE status = 'ENTREGUE';
+      ```
+
+      Ela confere o plano e encontra um `Seq Scan`: o banco leu a tabela inteira e ignorou o índice
+      novinho. É um bug do PostgreSQL?
+
+      > Cenário fictício. Pista: 90% dos pedidos dessa loja já foram entregues.
+
+      **Antes de continuar, pense:** por que o banco preferiria ler tudo? E como descobrir o que ele
+      decidiu, e por quê?
+
+  - kind: EXPLANATION
+    title: "EXPLAIN: o plano antes da execução"
+    claim: FACT
+    sources: [pg-using-explain, pg-sql-explain]
+    body: |
+      `EXPLAIN` mostra o **plano** que o planner escolheu: uma árvore de operações (nós). Os nós mais
+      internos produzem linhas para o nó acima deles.
+
+      ```text
+      EXPLAIN SELECT * FROM pedidos WHERE cliente_id = 42;
+
+      Index Scan using idx_pedidos_cliente on pedidos  (cost=0.43..8.45 rows=5 width=72)
+        Index Cond: (cliente_id = 42)
+      ```
+
+      *(saída ilustrativa)*
+
+      | Campo | Significado |
+      |---|---|
+      | `cost=0.43..8.45` | Custo estimado para devolver a primeira linha e para devolver todas. Fica em **unidades arbitrárias**, tradicionalmente "leituras de página de disco". **Não são milissegundos.** |
+      | `rows=5` | Quantas linhas o planner **estima** que o nó vai produzir. |
+      | `width=72` | Tamanho médio estimado de cada linha, em bytes. |
+
+      **`EXPLAIN ANALYZE`** vai além: **executa** a consulta e mostra, ao lado das estimativas, o tempo
+      real (`actual time`, em milissegundos), as linhas reais (`rows`) e quantas vezes o nó rodou
+      (`loops`).
+
+      > ⚠️ Como ele executa de verdade, um `EXPLAIN ANALYZE` de `UPDATE` ou `DELETE` altera os dados. Para
+      > só medir, use `BEGIN; EXPLAIN ANALYZE ...; ROLLBACK;`.
+
+      Segundo a documentação, o mais importante é verificar **se as linhas estimadas estão razoavelmente
+      próximas das reais**.
+
+  - kind: INTERNALS
+    title: Como o planner decide
+    claim: FACT
+    sources: [pg-planner-stats, pg-using-explain, pg-indexes-examine]
+    body: |
+      O planner compara vários planos possíveis e escolhe o de menor custo estimado. Para estimar quantas
+      linhas cada condição vai devolver, ele usa **estatísticas** sobre a tabela, como o número de linhas
+      e a distribuição dos valores. O comando `ANALYZE` coleta essas estatísticas. Elas não são
+      atualizadas a cada escrita, então podem ficar defasadas.
+
+      **Seletividade decide o caminho.** No exemplo da documentação, `WHERE unique1 < 7000` numa tabela
+      de 10.000 linhas vira `Seq Scan`, mesmo havendo índice. Quando a condição traz uma fração pequena da
+      tabela, o índice compensa. Quando traz boa parte dela, ler tudo em sequência é mais barato.
+
+      **Atenção aos `loops`.** Em junções do tipo *Nested Loop*, o nó interno roda uma vez para cada
+      linha do externo. Nesse caso, `actual time` e `rows` mostram a **média por execução**. Para obter o
+      tempo total gasto no nó, multiplique pelo valor de `loops`.
+
+      ```text
+      ->  Index Scan ... (actual time=0.010..0.020 rows=1 loops=1000)
+      ```
+
+      *(saída ilustrativa)* Aqui foram cerca de 0,02 ms × 1.000 ≈ 20 ms no total, e não 0,02 ms.
+
+      **Roteiro de leitura:**
+
+      1. Encontre os nós com mais tempo real (lembrando de multiplicar por `loops`).
+      2. Compare as linhas estimadas com as reais em cada nó.
+      3. Grandes divergências costumam explicar escolhas ruins. Com estimativas erradas, o planner otimiza
+         para o cenário errado.
+
+  - kind: EXPERIMENT
+    title: "Previsão: qual plano?"
+    claim: HYPOTHETICAL
+    challenge: seletividade-status
+    body: |
+      Use o que viu sobre seletividade para prever a escolha do planner.
+
+  - kind: CHALLENGE
+    title: "Desafio: onde foram parar os 600 ms?"
+    claim: HYPOTHETICAL
+    challenge: loops-do-nested-loop
+    body: |
+      Um plano real de investigação. Leia com calma: os números contam uma história.
+
+  - kind: FEEDBACK
+    title: Ferramentas para o dia a dia
+    claim: INTERPRETATION
+    sources: [pg-sql-explain, pg-stat-statements, pg-auto-explain, pg-indexes-examine]
+    body: |
+      - **`EXPLAIN (ANALYZE, BUFFERS)`** acrescenta quantos blocos foram lidos do cache e do disco. Ajuda a
+        entender **por que** um nó é lento.
+      - **`pg_stat_statements`** acumula estatísticas por consulta. Use antes do `EXPLAIN` para descobrir
+        **quais** consultas merecem investigação.
+      - **`auto_explain`** registra no log o plano de consultas lentas automaticamente. Tem custo: a
+        documentação avisa que medir o tempo de todos os nós pode ter impacto muito negativo no
+        desempenho.
+
+      **Interpretação:** no dia a dia, a ordem costuma ser:
+
+      1. Descobrir quais consultas pesam (`pg_stat_statements`).
+      2. Entender o plano de cada uma (`EXPLAIN ANALYZE`).
+      3. Mudar uma coisa por vez: estatísticas, índice ou a própria consulta.
+      4. Medir de novo.
+
+      Teste com dados realistas. Dados de teste pequenos ou artificiais distorcem as estatísticas e levam
+      a planos diferentes dos de produção.
+
+  - kind: SUMMARY
+    title: O que levar desta missão
+    claim: INTERPRETATION
+    body: |
+      - `EXPLAIN` mostra o plano escolhido. `EXPLAIN ANALYZE` executa a consulta e mostra o que realmente
+        aconteceu.
+      - O custo fica em unidades arbitrárias. Para o tempo real, olhe `actual time`.
+      - Em nós com `loops > 1`, tempo e linhas são médias por execução: multiplique.
+      - Estimativa de linhas muito diferente da real é o primeiro sinal a procurar. Rodar `ANALYZE` é o
+        primeiro remédio a testar.
+      - Ignorar um índice pode ser a decisão certa quando a consulta traz boa parte da tabela.
+
+      **Pergunta de recuperação** (responda sem consultar o texto): um nó mostra
+      `actual time=0.050..0.050 rows=1 loops=20000`. Quanto tempo esse nó consumiu no total, e por que
+      ler só o `0.050` engana?
+
+challenges:
+  - slug: seletividade-status
+    format: SQL_ANALYSIS
+    difficulty: EASY
+    objective: Prever a escolha entre Seq Scan e Index Scan a partir da seletividade.
+    prompt: |
+      A tabela `pedidos` tem 1 milhão de linhas e um índice em `status`, e as estatísticas estão
+      atualizadas. A distribuição é:
+
+      | status | fração das linhas |
+      |---|---|
+      | ENTREGUE | 90% |
+      | CANCELADO | 0,1% |
+      | outros | 9,9% |
+
+      Que planos são mais prováveis para cada consulta abaixo?
+
+      ```sql
+      -- (1)
+      SELECT * FROM pedidos WHERE status = 'ENTREGUE';
+      -- (2)
+      SELECT * FROM pedidos WHERE status = 'CANCELADO';
+      ```
+    criteria: |
+      Relacionar a fração de linhas retornadas com o custo de cada estratégia: ler tudo em sequência ou
+      buscar pelo índice.
+    hints:
+      - Quantas linhas cada consulta devolve?
+      - Buscar 900 mil linhas uma a uma pelo índice compensa?
+    options:
+      - key: a
+        text: (1) Seq Scan; (2) Index Scan ou Bitmap Index Scan.
+        correct: true
+        explanation: |
+          Correto. A consulta (1) devolve 90% da tabela, e ler tudo em sequência é mais barato do que ir e
+          voltar entre índice e tabela. A (2) devolve cerca de 1.000 linhas de 1 milhão, e o índice evita
+          ler o resto.
+      - key: b
+        text: Index Scan nas duas, porque o índice existe.
+        correct: false
+        explanation: |
+          A existência do índice não obriga o planner a usá-lo. Ele compara custos estimados, e para 90%
+          das linhas o índice sai mais caro.
+      - key: c
+        text: Seq Scan nas duas, porque índices em colunas de texto não são usados.
+        correct: false
+        explanation: |
+          B-trees funcionam com texto normalmente, para igualdade e ordenação. O que muda entre (1) e (2)
+          é a seletividade, não o tipo da coluna.
+      - key: d
+        text: (1) Index Scan; (2) Seq Scan.
+        correct: false
+        explanation: |
+          É o inverso. A consulta que traz poucas linhas é justamente a que mais se beneficia do índice.
+    solution: |
+      O planner escolhe pelo **custo estimado**, e a seletividade pesa muito nesse cálculo. Poucas linhas
+      favorecem o índice. Uma grande fração da tabela favorece a leitura sequencial. Foi isso que
+      aconteceu no cenário do início da missão.
+    commonMistakes: |
+      - Achar que "índice ignorado" é sempre um problema.
+      - Esquecer que essa decisão depende de estatísticas atualizadas.
+
+  - slug: loops-do-nested-loop
+    format: LOG_READING
+    difficulty: MEDIUM
+    objective: Ler tempos e loops de um plano e relacionar estimativas erradas com a escolha do planner.
+    prompt: |
+      Uma consulta de relatório ficou lenta. O `EXPLAIN ANALYZE` mostra *(plano ilustrativo)*:
+
+      ```text
+      Nested Loop  (cost=0.43..1350.20 rows=12 width=96) (actual time=0.041..655.310 rows=50000 loops=1)
+        ->  Seq Scan on clientes c  (cost=0.00..410.00 rows=12 width=40) (actual time=0.015..9.870 rows=50000 loops=1)
+              Filter: (cidade = 'Recife'::text)
+        ->  Index Scan using pedidos_cliente_idx on pedidos p  (cost=0.43..78.30 rows=1 width=56) (actual time=0.011..0.012 rows=1 loops=50000)
+              Index Cond: (cliente_id = c.id)
+      Execution Time: 661.004 ms
+      ```
+
+      Qual é a leitura mais precisa deste plano?
+    criteria: |
+      Multiplicar o tempo médio pelos loops para achar onde o tempo foi gasto, e notar a divergência entre
+      as linhas estimadas (12) e as reais (50.000) como causa provável da escolha do Nested Loop.
+    hints:
+      - O `0.012` do Index Scan é por execução. Quantas execuções houve?
+      - Compare `rows=12` (estimado) com `rows=50000` (real) no Seq Scan de clientes.
+      - Se o planner soubesse que viriam 50 mil clientes, ainda executaria 50 mil buscas no índice?
+    options:
+      - key: a
+        text: O Index Scan é o gargalo, porque cada execução dele é lenta.
+        correct: false
+        explanation: |
+          Cada execução leva cerca de 0,012 ms, o que é rápido. O problema é a **quantidade** de
+          execuções: 50.000.
+      - key: b
+        text: O Index Scan levou só 0,012 ms, então quase todo o tempo foi gasto no Seq Scan de clientes.
+        correct: false
+        explanation: |
+          O `0.012` é a média **por loop**. No total foram cerca de 0,012 × 50.000 ≈ 600 ms, quase todo o
+          tempo da consulta. O Seq Scan levou uns 10 ms.
+      - key: c
+        text: |
+          O planner estimou 12 clientes em Recife, mas vieram 50.000. Com essa estimativa, escolheu um
+          Nested Loop que executou o Index Scan 50.000 vezes (cerca de 600 ms). O primeiro passo é rodar
+          `ANALYZE` e conferir se a estimativa e o plano mudam.
+        correct: true
+        explanation: |
+          Correto. Você somou o tempo real do nó interno e identificou a causa provável: uma estimativa de
+          linhas muito errada. Estatísticas atualizadas são o primeiro remédio a testar, como recomenda a
+          documentação.
+      - key: d
+        text: O problema é filtrar por texto. Trocar `cidade` por um código numérico resolve.
+        correct: false
+        explanation: |
+          Nada no plano indica que o tipo da coluna seja o problema. O filtro levou poucos milissegundos.
+          O que chama atenção é a estimativa de 12 linhas contra 50.000 reais.
+    solution: |
+      Some o tempo real de cada nó: Index Scan ≈ 0,012 ms × 50.000 ≈ 600 ms, Seq Scan ≈ 10 ms. O tempo
+      está na repetição das buscas. A repetição aconteceu porque o planner esperava 12 linhas, e para 12
+      linhas um Nested Loop é ótimo. Para 50.000, outro tipo de junção tende a ser melhor. Atualize as
+      estatísticas (`ANALYZE clientes`), rode o plano de novo e compare.
+    commonMistakes: |
+      - Ler o `actual time` de um nó com `loops > 1` como tempo total.
+      - Criar índices novos antes de verificar se as estimativas estão corretas.

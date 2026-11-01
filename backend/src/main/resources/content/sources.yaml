@@ -1,0 +1,165 @@
+# Fontes citadas pelas missões. 'validation: VERIFIED' significa que uma pessoa conferiu que
+# a página existe e sustenta as afirmações que a citam (registrar a data em accessedOn).
+sources:
+  - slug: pg-indexes-intro
+    type: OFFICIAL_DOCS
+    title: "PostgreSQL 18 Documentation — 11.1. Introduction (Indexes)"
+    author: PostgreSQL Global Development Group
+    url: https://www.postgresql.org/docs/18/indexes-intro.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "Por que índices evitam ler a tabela inteira e o custo de mantê-los sincronizados em escritas; índices pouco usados devem ser removidos."
+
+  - slug: pg-index-types
+    type: OFFICIAL_DOCS
+    title: "PostgreSQL 18 Documentation — 11.2. Index Types"
+    author: PostgreSQL Global Development Group
+    url: https://www.postgresql.org/docs/18/indexes-types.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "B-tree é o tipo padrão do CREATE INDEX; operadores que o planner considera para B-tree (<, <=, =, >=, >, BETWEEN, IN, IS NULL, LIKE ancorado no início)."
+
+  - slug: pg-indexes-multicolumn
+    type: OFFICIAL_DOCS
+    title: "PostgreSQL 18 Documentation — 11.3. Multicolumn Indexes"
+    author: PostgreSQL Global Development Group
+    url: https://www.postgresql.org/docs/18/indexes-multicolumn.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "Índices de várias colunas são mais eficientes com condições nas colunas iniciais; regra de quais condições limitam a parte do índice percorrida."
+
+  - slug: pg-indexes-ordering
+    type: OFFICIAL_DOCS
+    title: "PostgreSQL 18 Documentation — 11.4. Indexes and ORDER BY"
+    author: PostgreSQL Global Development Group
+    url: https://www.postgresql.org/docs/18/indexes-ordering.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "Um B-tree entrega linhas ordenadas e pode ser percorrido de trás para frente para ORDER BY ... DESC."
+
+  - slug: pg-indexes-expressional
+    type: OFFICIAL_DOCS
+    title: "PostgreSQL 18 Documentation — 11.7. Indexes on Expressions"
+    author: PostgreSQL Global Development Group
+    url: https://www.postgresql.org/docs/18/indexes-expressional.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "Índices podem ser criados sobre expressões calculadas a partir das colunas, como lower(email)."
+
+  - slug: pg-indexes-partial
+    type: OFFICIAL_DOCS
+    title: "PostgreSQL 18 Documentation — 11.8. Partial Indexes"
+    author: PostgreSQL Global Development Group
+    url: https://www.postgresql.org/docs/18/indexes-partial.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "Índices construídos sobre um subconjunto da tabela, definido por uma condição."
+
+  - slug: pg-indexes-index-only-scans
+    type: OFFICIAL_DOCS
+    title: "PostgreSQL 18 Documentation — 11.9. Index-Only Scans and Covering Indexes"
+    author: PostgreSQL Global Development Group
+    url: https://www.postgresql.org/docs/18/indexes-index-only-scans.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "Varreduras que respondem só com o índice e índices de cobertura com INCLUDE."
+
+  - slug: pg-indexes-examine
+    type: OFFICIAL_DOCS
+    title: "PostgreSQL 18 Documentation — 11.12. Examining Index Usage"
+    author: PostgreSQL Global Development Group
+    url: https://www.postgresql.org/docs/18/indexes-examine.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "Como verificar se índices são usados: rodar ANALYZE antes, usar EXPLAIN e testar com dados realistas."
+
+  - slug: pg-btree
+    type: OFFICIAL_DOCS
+    title: "PostgreSQL 18 Documentation — 65.1. B-Tree Indexes"
+    author: PostgreSQL Global Development Group
+    url: https://www.postgresql.org/docs/18/btree.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "Estrutura interna do B-tree no PostgreSQL: árvore de vários níveis, páginas internas e páginas folha que apontam para as linhas da tabela."
+
+  - slug: pg-monitoring-stats
+    type: OFFICIAL_DOCS
+    title: "PostgreSQL 18 Documentation — 27.2. The Cumulative Statistics System"
+    author: PostgreSQL Global Development Group
+    url: https://www.postgresql.org/docs/18/monitoring-stats.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "Visões de estatísticas acumuladas, incluindo pg_stat_user_indexes e o contador idx_scan."
+
+  - slug: pg-using-explain
+    type: OFFICIAL_DOCS
+    title: "PostgreSQL 18 Documentation — 14.1. Using EXPLAIN"
+    author: PostgreSQL Global Development Group
+    url: https://www.postgresql.org/docs/18/using-explain.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "Como ler planos: custos em unidades arbitrárias, linhas estimadas, EXPLAIN ANALYZE, loops e tempos médios por execução."
+
+  - slug: pg-sql-explain
+    type: OFFICIAL_DOCS
+    title: "PostgreSQL 18 Documentation — EXPLAIN"
+    author: PostgreSQL Global Development Group
+    url: https://www.postgresql.org/docs/18/sql-explain.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "Referência do comando EXPLAIN e suas opções (ANALYZE, BUFFERS...); ANALYZE executa a instrução de verdade."
+
+  - slug: pg-planner-stats
+    type: OFFICIAL_DOCS
+    title: "PostgreSQL 18 Documentation — 14.2. Statistics Used by the Planner"
+    author: PostgreSQL Global Development Group
+    url: https://www.postgresql.org/docs/18/planner-stats.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "Estatísticas usadas pelo planner para estimar linhas e como elas são atualizadas (VACUUM, ANALYZE)."
+
+  - slug: pg-auto-explain
+    type: OFFICIAL_DOCS
+    title: "PostgreSQL 18 Documentation — F.3. auto_explain"
+    author: PostgreSQL Global Development Group
+    url: https://www.postgresql.org/docs/18/auto-explain.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "Extensão que registra em log os planos de consultas lentas; algumas opções têm custo alto de desempenho."
+
+  - slug: pg-stat-statements
+    type: OFFICIAL_DOCS
+    title: "PostgreSQL 18 Documentation — F.32. pg_stat_statements"
+    author: PostgreSQL Global Development Group
+    url: https://www.postgresql.org/docs/18/pgstatstatements.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "Extensão que acumula estatísticas de planejamento e execução por consulta."
+
+  - slug: pg-transaction-iso
+    type: OFFICIAL_DOCS
+    title: "PostgreSQL 18 Documentation — 13.2. Transaction Isolation"
+    author: PostgreSQL Global Development Group
+    url: https://www.postgresql.org/docs/18/transaction-iso.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "Níveis de isolamento, anomalias permitidas em cada um, comportamento de UPDATE concorrente e necessidade de repetir transações após erros de serialização."
+
+  - slug: pg-mvcc-intro
+    type: OFFICIAL_DOCS
+    title: "PostgreSQL 18 Documentation — 13.1. Introduction (Concurrency Control)"
+    author: PostgreSQL Global Development Group
+    url: https://www.postgresql.org/docs/18/mvcc-intro.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "MVCC: cada instrução vê um snapshot dos dados; leitura não bloqueia escrita e escrita não bloqueia leitura."
+
+  - slug: pg-explicit-locking
+    type: OFFICIAL_DOCS
+    title: "PostgreSQL 18 Documentation — 13.3. Explicit Locking"
+    author: PostgreSQL Global Development Group
+    url: https://www.postgresql.org/docs/18/explicit-locking.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "Locks de tabela e de linha, incluindo SELECT ... FOR UPDATE, que impede outras transações de alterar as linhas até o fim da transação."
+

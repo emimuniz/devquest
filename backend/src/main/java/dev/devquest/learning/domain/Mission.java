@@ -14,6 +14,8 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+import org.hibernate.annotations.Formula;
+
 @Entity
 @Table(name = "mission")
 public class Mission {
@@ -51,6 +53,9 @@ public class Mission {
 	@Column(nullable = false)
 	private ContentStatus status;
 
+	@Formula("(select count(*) from mission_step s where s.mission_id = id)")
+	private int stepCount;
+
 	protected Mission() {
 	}
 
@@ -76,6 +81,10 @@ public class Mission {
 
 	public Difficulty getDifficulty() {
 		return difficulty;
+	}
+
+	public int getStepCount() {
+		return stepCount;
 	}
 
 	public int getVersion() {

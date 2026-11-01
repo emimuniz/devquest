@@ -9,7 +9,7 @@ export function useStartMission() {
   return useMutation({
     mutationFn: (missionId: string) => api<MissionSummary>(`/missions/${missionId}/start`, { method: 'POST' }),
     onSuccess: (mission) => {
-      queryClient.setQueryData(['mission', mission.id], mission)
+      queryClient.invalidateQueries({ queryKey: ['mission', mission.id] })
       queryClient.invalidateQueries({ queryKey: ['today'] })
       navigate(`/missoes/${mission.id}`)
     },

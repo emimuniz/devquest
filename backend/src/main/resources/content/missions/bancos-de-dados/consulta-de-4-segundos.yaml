@@ -1,0 +1,342 @@
+slug: consulta-de-4-segundos
+concept: indices-btree
+title: A consulta que levava 4 segundos
+objective: Explicar por que um índice B-tree acelera buscas por igualdade e intervalo, e reconhecer quando ele não ajuda.
+estimatedMinutes: 20
+difficulty: EASY
+position: 1
+status: PUBLISHED
+references:
+  - pg-indexes-intro
+  - pg-index-types
+  - pg-indexes-multicolumn
+  - pg-indexes-ordering
+  - pg-btree
+  - pg-using-explain
+  - pg-indexes-expressional
+  - pg-indexes-partial
+  - pg-indexes-index-only-scans
+  - pg-indexes-examine
+  - pg-monitoring-stats
+
+steps:
+  - kind: CURIOSITY
+    title: Uma consulta, dois tempos
+    claim: HYPOTHETICAL
+    body: |
+      Uma loja virtual guarda milhões de linhas na tabela `pedidos`. A tela "Meus pedidos" executa:
+
+      ```sql
+      SELECT * FROM pedidos WHERE cliente_id = 42;
+      ```
+
+      A resposta demora uns 4 segundos. Alguém do time roda um único comando:
+
+      ```sql
+      CREATE INDEX idx_pedidos_cliente ON pedidos (cliente_id);
+      ```
+
+      A mesma consulta passa a responder em poucos milissegundos, e ninguém mudou uma linha da aplicação.
+
+      > Cenário fictício. Os tempos são ilustrativos e variam com hardware, volume de dados e configuração.
+
+      **Antes de continuar, pense:** o que o banco passou a fazer de diferente? E, se um índice ajuda tanto,
+      por que não criar um para cada coluna?
+
+  - kind: EXPLANATION
+    title: O que é um índice
+    claim: FACT
+    sources: [pg-indexes-intro, pg-index-types, pg-indexes-multicolumn]
+    body: |
+      **Sem índice**, para encontrar as linhas com `cliente_id = 42` o banco precisa percorrer a tabela
+      inteira, linha por linha, conferindo a condição em cada uma. Se a tabela tem muitas linhas e só
+      algumas correspondem, quase todo esse trabalho é desperdiçado.
+
+      **Um índice** é uma estrutura separada, mantida pelo próprio banco, que guarda os valores de uma
+      coluna **em ordem**, cada um apontando para onde a linha correspondente está na tabela.
+
+      Pense no índice remissivo no fim de um livro técnico. Para achar "transação", você não folheia as
+      500 páginas: procura em ordem alfabética e vai direto às páginas indicadas.
+
+      No PostgreSQL, `CREATE INDEX` cria por padrão um índice **B-tree**. Ele serve para dados que podem
+      ser ordenados, e o planner considera usá-lo quando a coluna indexada aparece em comparações como:
+
+      | Condição | Exemplo |
+      |---|---|
+      | Igualdade e desigualdade | `=`, `<`, `<=`, `>`, `>=` |
+      | Intervalos e listas | `BETWEEN 10 AND 20`, `IN (1, 2, 3)` |
+      | Nulos | `IS NULL`, `IS NOT NULL` |
+      | Prefixo de texto | `LIKE 'abc%'`, mas não `LIKE '%abc'`* |
+
+      \* Fora do locale `C`, o índice para `LIKE` precisa de uma classe de operadores especial
+      (como `text_pattern_ops`).
+
+      **Índices com várias colunas** funcionam como uma lista telefônica ordenada por sobrenome e depois
+      por nome. Ela é ótima para achar "Silva, Ana", útil para "todos os Silva" e inútil para "todas as
+      Anas". A documentação diz o mesmo: o índice é mais eficiente quando há condições nas colunas
+      **iniciais** (mais à esquerda).
+
+  - kind: INTERNALS
+    title: Por dentro da B-tree
+    claim: FACT
+    sources: [pg-btree, pg-indexes-ordering, pg-indexes-intro, pg-using-explain]
+    body: |
+      Um índice B-tree do PostgreSQL é uma árvore de vários níveis, feita de páginas:
+
+      ```text
+                       [ 1000 | 5000 ]                ← página interna
+                     /        |        \
+         [ ... 41 42 43 ... ] [ ... ] [ ... ]         ← páginas folha (em ordem, ligadas às vizinhas)
+                   │
+                   └──→ linha na tabela pedidos
+      ```
+
+      - **Páginas internas** apontam para o nível de baixo e guiam a busca.
+      - **Páginas folha** guardam entradas que apontam para as linhas da tabela. Normalmente mais de 99%
+        das páginas de um B-tree são folhas.
+      - Cada nível pode ser percorrido como uma lista duplamente ligada de páginas.
+
+      **Busca por igualdade:** o banco desce da raiz até a folha certa. Como cada página interna aponta
+      para muitas páginas abaixo, poucos níveis bastam mesmo para tabelas enormes.
+
+      **Busca por intervalo:** o banco desce até o primeiro valor e segue pelas folhas vizinhas, que já
+      estão em ordem. É por isso que o B-tree também atende a `BETWEEN` e a `ORDER BY`, e pode ser lido de
+      trás para frente para `ORDER BY ... DESC`.
+
+      **Os custos:**
+
+      1. **Escrita:** depois de criado, o índice precisa ser mantido sincronizado com a tabela, o que
+         acrescenta trabalho a cada `INSERT`, `UPDATE` e `DELETE`. Por isso a documentação recomenda
+         remover índices pouco usados.
+      2. **O índice é uma opção, não uma ordem.** O planner estima o custo de cada caminho. No exemplo da
+         própria documentação, uma consulta que seleciona 7.000 de 10.000 linhas (`unique1 < 7000`) usa
+         **Seq Scan** mesmo existindo um índice em `unique1`. Quando a consulta traz boa parte da tabela,
+         ler tudo em sequência sai mais barato.
+
+  - kind: EXPERIMENT
+    title: "Previsão: quem usa o índice?"
+    claim: HYPOTHETICAL
+    challenge: expressao-na-coluna
+    body: |
+      Antes do desafio principal, um aquecimento. Leia as consultas, faça sua previsão e só depois veja a
+      explicação de cada alternativa.
+
+  - kind: CHALLENGE
+    title: "Desafio: o índice certo para o feed"
+    claim: HYPOTHETICAL
+    challenge: indice-composto
+    body: |
+      Agora aplique o que viu sobre índices de várias colunas e ordenação a um problema comum: listar os
+      eventos recentes de um usuário.
+
+  - kind: CHALLENGE
+    title: "Desafio: indexar tudo?"
+    claim: HYPOTHETICAL
+    challenge: indexar-tudo
+    body: |
+      Uma decisão que aparece em revisões de código. Pense nos custos, e não só nos benefícios.
+
+  - kind: FEEDBACK
+    title: Alternativas e trade-offs
+    claim: INTERPRETATION
+    sources: [pg-indexes-expressional, pg-indexes-partial, pg-indexes-index-only-scans, pg-indexes-examine, pg-monitoring-stats]
+    body: |
+      O índice B-tree "comum" não é a única ferramenta. Conforme a consulta, vale conhecer:
+
+      - **Índice de expressão.** Quando a consulta filtra por uma expressão, indexe a expressão. Exemplo:
+        `CREATE INDEX ON usuarios (lower(email))` atende a `WHERE lower(email) = 'ana@x.com'`.
+      - **Índice parcial.** Quando só um subconjunto pequeno é consultado. Exemplo:
+        `CREATE INDEX ON pedidos (criado_em) WHERE status = 'PENDENTE'`. O índice fica menor e mais barato
+        de manter.
+      - **Índice de cobertura (`INCLUDE`).** Inclui colunas extras para que algumas consultas sejam
+        respondidas só com o índice (*index-only scan*).
+
+      **Como decidir (interpretação):** cada índice acelera algumas leituras e cobra em escrita e espaço.
+      O caminho que a documentação sugere é empírico:
+
+      1. Rode `ANALYZE` para as estatísticas estarem em dia.
+      2. Teste com `EXPLAIN` usando consultas e volumes de dados realistas.
+      3. Em produção, acompanhe o uso (por exemplo, `idx_scan` em `pg_stat_user_indexes`) e remova o que
+         não é usado.
+
+      Na próxima missão você aprende a ler o que o `EXPLAIN` mostra.
+
+  - kind: SUMMARY
+    title: O que levar desta missão
+    claim: INTERPRETATION
+    body: |
+      - Sem índice, encontrar poucas linhas exige ler a tabela inteira.
+      - Um B-tree guarda os valores em ordem, numa árvore rasa. Serve para igualdade, intervalos, prefixos
+        e ordenação.
+      - Em índices de várias colunas, a ordem importa: primeiro as colunas comparadas por igualdade,
+        depois a de intervalo ou ordenação.
+      - Aplicar uma função ou conta à coluna (`cliente_id + 1`) impede o uso do índice comum.
+      - Índices custam em escrita e espaço, e o planner pode preferir o Seq Scan quando a consulta traz
+        boa parte da tabela.
+
+      **Pergunta de recuperação** (responda sem consultar o texto): por que
+      `WHERE cliente_id + 1 = 43` não aproveita um índice em `cliente_id`? Como você reescreveria a
+      consulta?
+
+challenges:
+  - slug: expressao-na-coluna
+    format: SQL_ANALYSIS
+    difficulty: EASY
+    objective: Reconhecer quando uma condição consegue usar um índice B-tree.
+    prompt: |
+      Existe o índice:
+
+      ```sql
+      CREATE INDEX idx_pedidos_cliente ON pedidos (cliente_id);
+      ```
+
+      Qual destas consultas **não** consegue usar esse índice para localizar as linhas?
+    criteria: |
+      Identificar que o índice só ajuda quando a condição compara a própria coluna indexada (ou a
+      expressão indexada) com um valor, e que a ordem do índice também atende a ORDER BY.
+    hints:
+      - Pense no que exatamente está guardado, em ordem, dentro do índice.
+      - Em qual consulta o banco precisaria calcular algo para cada linha antes de poder comparar?
+    options:
+      - key: a
+        text: "`SELECT * FROM pedidos WHERE cliente_id = 42`"
+        correct: false
+        explanation: Igualdade na coluna indexada é o caso clássico de uso do B-tree.
+      - key: b
+        text: "`SELECT * FROM pedidos WHERE cliente_id BETWEEN 40 AND 45`"
+        correct: false
+        explanation: Intervalos também usam o B-tree. O banco desce até o 40 e segue pelas folhas até o 45.
+      - key: c
+        text: "`SELECT * FROM pedidos WHERE cliente_id + 1 = 43`"
+        correct: true
+        explanation: |
+          Correto. O índice guarda valores de `cliente_id`, não de `cliente_id + 1`. Para avaliar a
+          condição, o banco teria de calcular a expressão linha a linha. A correção é escrever
+          `cliente_id = 42` ou, se a expressão for realmente necessária, criar um índice sobre ela.
+      - key: d
+        text: "`SELECT * FROM pedidos ORDER BY cliente_id LIMIT 10`"
+        correct: false
+        explanation: |
+          Pode usar. O índice já está em ordem de `cliente_id`, então o banco consegue ler só as 10
+          primeiras entradas em vez de ordenar a tabela inteira.
+    solution: |
+      A resposta é a alternativa **c**. O B-tree permite buscar valores **da coluna indexada**. Quando a
+      condição envolve uma expressão (`cliente_id + 1`), não há como procurar o resultado na árvore. A
+      regra prática: deixe a coluna "sozinha" de um lado da comparação. Quando não der, use um índice de
+      expressão.
+    commonMistakes: |
+      - Achar que qualquer consulta que mencione a coluna usa o índice.
+      - Achar que índices só servem para `WHERE`. A ordem do B-tree também atende a `ORDER BY`.
+
+  - slug: indice-composto
+    format: SQL_ANALYSIS
+    difficulty: MEDIUM
+    objective: Escolher a ordem das colunas de um índice composto a partir da consulta.
+    prompt: |
+      A tabela `eventos (id, usuario_id, criado_em, tipo, payload)` tem dezenas de milhões de linhas. A
+      consulta mais frequente do sistema é:
+
+      ```sql
+      SELECT * FROM eventos
+      WHERE usuario_id = $1
+        AND criado_em >= now() - interval '7 days'
+      ORDER BY criado_em DESC
+      LIMIT 20;
+      ```
+
+      Qual índice atende melhor a essa consulta?
+    criteria: |
+      Justificar a ordem das colunas: a condição de igualdade vem primeiro, e a coluna de intervalo e
+      ordenação vem depois, permitindo ler só as entradas daquele usuário, já ordenadas.
+    hints:
+      - Lembre da lista telefônica ordenada por sobrenome e depois por nome.
+      - Qual coluna é comparada por igualdade, e qual por intervalo?
+      - Um B-tree pode ser percorrido de trás para frente.
+    options:
+      - key: a
+        text: "`(criado_em)`"
+        correct: false
+        explanation: |
+          Encontra os eventos dos últimos 7 dias de **todos** os usuários, e o filtro por `usuario_id`
+          precisa descartar a maior parte deles. Com muitos usuários ativos, isso é muito trabalho
+          jogado fora.
+      - key: b
+        text: "`(usuario_id)`"
+        correct: false
+        explanation: |
+          Melhora bastante, porque localiza só os eventos do usuário. Mas eles não vêm ordenados por data:
+          se o usuário tiver muitos eventos, o banco ainda precisa filtrar e ordenar todos antes de
+          devolver os 20.
+      - key: c
+        text: "`(usuario_id, criado_em)`"
+        correct: true
+        explanation: |
+          Correto. Dentro de cada `usuario_id`, as entradas estão ordenadas por `criado_em`. O banco vai
+          direto ao usuário, percorre o trecho dos últimos 7 dias de trás para frente (`DESC`) e para
+          depois de 20 entradas.
+      - key: d
+        text: "`(criado_em, usuario_id)`"
+        correct: false
+        explanation: |
+          A primeira coluna recebe uma condição de intervalo, então o banco precisa percorrer todas as
+          entradas dos últimos 7 dias. A condição em `usuario_id` é conferida dentro do índice, mas não
+          reduz o trecho percorrido. Essa é exatamente a regra descrita na documentação de índices de
+          várias colunas.
+    solution: |
+      **`(usuario_id, criado_em)`**. Regra prática: primeiro as colunas comparadas por igualdade, depois a
+      coluna usada em intervalo ou ordenação. Assim o trecho do índice lido fica pequeno e já ordenado, e
+      o `LIMIT 20` permite parar cedo.
+    commonMistakes: |
+      - Colocar a data primeiro porque ela "filtra muito". Uma condição de intervalo na primeira coluna
+        impede que as colunas seguintes reduzam a busca.
+      - Criar dois índices separados, `(usuario_id)` e `(criado_em)`, achando que equivalem ao composto.
+        Eles não entregam os eventos do usuário já ordenados por data.
+
+  - slug: indexar-tudo
+    format: ARCHITECTURE_DECISION
+    difficulty: EASY
+    objective: Pesar o custo de manutenção de índices contra o ganho em leitura.
+    prompt: |
+      Numa revisão de código, alguém propõe: "vamos criar um índice para cada coluna da tabela `pedidos`,
+      assim toda consulta fica rápida".
+
+      Qual é a melhor resposta?
+    criteria: |
+      Reconhecer que índices têm custo em escrita e espaço, e que a escolha deve ser guiada pelas
+      consultas reais e pela medição de uso.
+    hints:
+      - O que acontece com cada índice quando um pedido é inserido ou atualizado?
+      - Como você saberia se um índice está sendo usado?
+    options:
+      - key: a
+        text: Boa ideia. Índices só ocupam espaço em disco, que é barato.
+        correct: false
+        explanation: |
+          Espaço é só parte do custo. Cada `INSERT`, `UPDATE` e `DELETE` precisa manter **todos** os
+          índices sincronizados, o que deixa as escritas mais lentas.
+      - key: b
+        text: |
+          Melhor criar índices a partir das consultas que realmente existem, conferir com `EXPLAIN` e
+          acompanhar o uso (por exemplo, em `pg_stat_user_indexes`), removendo os que não são usados.
+        correct: true
+        explanation: |
+          Correto. É a abordagem que a documentação recomenda: decidir com base na carga real, medir e
+          remover índices pouco usados.
+      - key: c
+        text: O PostgreSQL decide sozinho quais índices criar a partir das consultas executadas.
+        correct: false
+        explanation: |
+          O PostgreSQL decide **se usa** um índice existente, mas não cria índices a partir das consultas.
+          Quais índices existem é uma decisão do time.
+      - key: d
+        text: Basta um único índice composto com todas as colunas da tabela.
+        correct: false
+        explanation: |
+          Um índice de várias colunas é eficiente quando há condições nas colunas iniciais. Consultas que
+          filtram só pelas últimas colunas quase não se beneficiam dele.
+    solution: |
+      Índices são uma troca: aceleram certas leituras e cobram em escrita e espaço. A decisão deve partir
+      das consultas reais, ser verificada com `EXPLAIN` e ser revisitada com estatísticas de uso.
+    commonMistakes: |
+      - Pensar só no ganho de leitura e esquecer o custo de escrita.
+      - Criar índices "por garantia" e nunca verificar se são usados.

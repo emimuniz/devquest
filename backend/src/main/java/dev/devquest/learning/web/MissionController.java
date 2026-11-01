@@ -2,6 +2,7 @@ package dev.devquest.learning.web;
 
 import java.util.UUID;
 
+import dev.devquest.learning.application.MissionDetail;
 import dev.devquest.learning.application.MissionService;
 import dev.devquest.learning.application.MissionSummary;
 import dev.devquest.shared.security.AuthenticatedUser;
@@ -24,7 +25,7 @@ class MissionController {
 	}
 
 	@GetMapping("/{id}")
-	MissionSummary get(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id) {
+	MissionDetail get(@AuthenticationPrincipal AuthenticatedUser user, @PathVariable UUID id) {
 		return missions.get(user.id(), id);
 	}
 

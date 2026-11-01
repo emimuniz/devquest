@@ -14,8 +14,9 @@ Monólito modular ([ADR 0001](adr/0001-monolito-modular.md)). Cada módulo do ba
 | Módulo | Responsabilidade | Status |
 |---|---|---|
 | `identity` | Usuário, perfil, preferências, autenticação | Pronto |
-| `catalog` | Trilhas, conceitos, pré-requisitos, fontes | Esquema e seed; fontes na 2.1 |
-| `learning` | Missões, progresso do usuário, (etapas, desafios, tentativas) | Início de missão; resto na Fase 2 |
+| `catalog` | Trilhas, conceitos, pré-requisitos, fontes | Pronto |
+| `content` | Leitura, validação e importação do conteúdo em YAML | Pronto |
+| `learning` | Missões, etapas, desafios, progresso do usuário (tentativas na 2.3) | Conteúdo e início de missão; player na 2.2 |
 | `today` | Composição da tela "Hoje" | Pronto (missão + progresso) |
 | `review` | Evidências de domínio e revisão espaçada | Entrega 2.4 |
 | `pairing` | Dupla, convites, sessões colaborativas | Fase 4 |
@@ -23,7 +24,8 @@ Monólito modular ([ADR 0001](adr/0001-monolito-modular.md)). Cada módulo do ba
 | `tutor` | Prompts versionados, geração e validação via LLM | Fase 3 |
 | `shared` | Segurança, tratamento de erros | Pronto |
 
-Dependências permitidas: `today → learning, identity`; `learning → catalog`. Módulos referenciam
+Dependências permitidas: `today → learning, identity`; `learning → catalog`; `content → catalog, learning`
+(apenas enums de domínio; grava via SQL). Módulos referenciam
 usuários apenas por `user_id` (sem relacionamento JPA cruzando `identity`).
 
 ## Modelo de dados
@@ -35,12 +37,12 @@ Implementado (migrations em `backend/src/main/resources/db/migration`):
 - `learning_track`, `learning_concept`, `concept_prerequisite` (`REQUIRED` | `RECOMMENDED`)
 - `mission` (conteúdo versionado: `version`, `status` DRAFT/PUBLISHED/ARCHIVED)
 - `user_mission` (progresso privado; guarda `mission_version`; único por usuário+missão)
+- `source`, `concept_source`, `mission_source`, `mission_step_source` — fontes com metadados, data de consulta e status de validação
+- `mission_step` (kind: CURIOSITY, EXPLANATION, INTERNALS, EXPERIMENT, CHALLENGE, FEEDBACK, SUMMARY; `claim_kind`: FACT, INTERPRETATION, OPINION, HYPOTHETICAL)
+- `challenge`, `challenge_option` (cada alternativa com explicação), `challenge_hint` (dicas em ordem)
 
 Planejado (próximas entregas):
 
-- `source`, `concept_source`, `mission_source` — fontes com metadados e status de validação
-- `mission_step` (kind: CURIOSITY, EXPLANATION, INTERNALS, EXPERIMENT, CHALLENGE, FEEDBACK, SUMMARY; `claim_kind`: FACT, INTERPRETATION, OPINION, HYPOTHETICAL)
-- `challenge` (tipo, enunciado, gabarito, rubrica, dicas, solução comentada, erros comuns)
 - `challenge_attempt` (append-only: resposta, veredito, dicas usadas, feedback, `evidence_type`)
 - `user_concept_progress` (contadores por evidência: RECALL, EXPLANATION, APPLICATION, TRANSFER)
 - `review_schedule` (`due_at`, intervalo, facilidade, `reason` legível)

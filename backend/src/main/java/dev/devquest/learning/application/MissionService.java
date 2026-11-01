@@ -3,6 +3,7 @@ package dev.devquest.learning.application;
 import java.util.UUID;
 
 import dev.devquest.catalog.domain.ContentStatus;
+import dev.devquest.catalog.application.SourceQueries;
 import dev.devquest.learning.domain.Mission;
 import dev.devquest.learning.domain.UserMission;
 import dev.devquest.learning.infrastructure.MissionRepository;
@@ -19,15 +20,20 @@ public class MissionService {
 
 	private final UserMissionRepository userMissions;
 
-	MissionService(MissionRepository missions, UserMissionRepository userMissions) {
+	private final SourceQueries sources;
+
+	MissionService(MissionRepository missions, UserMissionRepository userMissions, SourceQueries sources) {
 		this.missions = missions;
 		this.userMissions = userMissions;
+		this.sources = sources;
 	}
 
 	@Transactional(readOnly = true)
-	public MissionSummary get(UUID userId, UUID missionId) {
+	public MissionDetail get(UUID userId, UUID missionId) {
 		Mission mission = findPublished(missionId);
-		return MissionSummary.of(mission, userMissions.findByUserIdAndMission_Id(userId, missionId).orElse(null));
+		MissionSummary summary = MissionSummary.of(mission,
+				userMissions.findByUserIdAndMission_Id(userId, missionId).orElse(null));
+		return new MissionDetail(summary, sources.forMission(missionId));
 	}
 
 	/**

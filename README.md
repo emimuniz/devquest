@@ -3,8 +3,9 @@
 Plataforma gamificada para estudar engenharia de software em missões curtas, com revisão espaçada,
 professor de IA e estudo em dupla.
 
-> **Estado atual:** Fase 1 concluída (cadastro, login, perfil, tela "Hoje" e início de missão).
-> O player das etapas da missão, os desafios e o feedback chegam na Fase 2. Veja [docs/backlog.md](docs/backlog.md).
+> **Estado atual:** Fase 1 e entrega 2.1 concluídas: cadastro, login, perfil, tela "Hoje", início de missão,
+> 3 missões completas de Bancos de dados com fontes verificadas. O player das etapas e a resposta aos desafios
+> chegam nas entregas 2.2 e 2.3. Veja [docs/backlog.md](docs/backlog.md).
 
 ## Stack
 
@@ -38,8 +39,9 @@ cd backend && ./mvnw spring-boot:run     # API em http://localhost:8080
 cd frontend && npm install && npm run dev  # app em http://localhost:5173 (proxy de /api para 8080)
 ```
 
-As migrations do Flyway rodam automaticamente na subida do backend e criam dados de demonstração
-(13 trilhas e 3 missões da trilha Bancos de dados).
+Na subida, o backend roda as migrations do Flyway e importa o conteúdo curado de
+`backend/src/main/resources/content` (13 trilhas e 3 missões de Bancos de dados). Conteúdo inválido
+impede a subida, com a lista de problemas no log. Veja [docs/content.md](docs/content.md).
 
 ## Testes
 
@@ -51,9 +53,9 @@ cd frontend && npm test && npm run lint && npm run build
 ## Estrutura
 
 ```
-backend/   monólito modular: identity, catalog, learning, today, shared
+backend/   monólito modular: identity, catalog, learning, content, today, shared
+           src/main/resources/content/  trilhas, fontes e missões em YAML
 frontend/  SPA: app/ (layout), features/<área>/, components/ui (shadcn), lib/ (api, tipos)
-content/   missões revisadas em YAML (a partir da entrega 2.1)
 docs/      arquitetura, decisões (ADRs), segurança e backlog
 ```
 

@@ -1,0 +1,39 @@
+# Trilhas e conceitos. Slugs são estáveis: renomear um slug cria um item novo.
+tracks:
+  - { slug: fundamentos, position: 1, title: Fundamentos de programação, description: "Tipos, memória, controle de fluxo, funções e como o código vira execução." }
+  - { slug: algoritmos, position: 2, title: Algoritmos e estruturas de dados, description: "Complexidade, estruturas clássicas e como escolher a certa para cada problema." }
+  - { slug: backend-apis, position: 3, title: Backend e APIs, description: "HTTP, design de APIs, autenticação, idempotência e contratos." }
+  - { slug: bancos-de-dados, position: 4, title: Bancos de dados, description: "Índices, planos de execução, transações e modelagem em bancos relacionais." }
+  - { slug: sistemas-distribuidos, position: 5, title: Sistemas distribuídos, description: "Falhas parciais, consistência, replicação e consenso." }
+  - { slug: mensageria, position: 6, title: Mensageria e processamento assíncrono, description: "Filas, tópicos, garantias de entrega e processamento idempotente." }
+  - { slug: system-design, position: 7, title: System Design, description: "Como decompor requisitos em componentes, estimar carga e justificar escolhas." }
+  - { slug: arquitetura, position: 8, title: Arquitetura de software, description: "Modularidade, acoplamento, fronteiras e decisões arquiteturais." }
+  - { slug: testes-qualidade, position: 9, title: Testes e qualidade, description: "Estratégias de teste, design testável e prevenção de regressões." }
+  - { slug: devops-observabilidade, position: 10, title: DevOps e observabilidade, description: "Entrega contínua, logs, métricas, traces e resposta a incidentes." }
+  - { slug: cloud-infra, position: 11, title: Cloud e infraestrutura, description: "Redes, contêineres, orquestração e custos na nuvem." }
+  - { slug: engenharia-com-ia, position: 12, title: Engenharia de software com IA, description: "Como usar e construir sistemas com LLMs de forma confiável." }
+  - { slug: comunicacao-senioridade, position: 13, title: Comunicação técnica e senioridade, description: "Documentos de design, revisão de código e influência técnica." }
+
+concepts:
+  - track: bancos-de-dados
+    slug: indices-btree
+    position: 1
+    title: Índices B-tree
+    summary: Como um índice B-tree organiza dados e por que ele acelera buscas por igualdade e intervalo.
+    sources: [pg-indexes-intro, pg-index-types, pg-btree]
+
+  - track: bancos-de-dados
+    slug: planos-de-execucao
+    position: 2
+    title: Planos de execução
+    summary: Como ler EXPLAIN ANALYZE e identificar o que o otimizador decidiu e por quê.
+    prerequisites:
+      - { concept: indices-btree, strength: RECOMMENDED }
+    sources: [pg-using-explain, pg-planner-stats]
+
+  - track: bancos-de-dados
+    slug: transacoes-isolamento
+    position: 3
+    title: Transações e isolamento
+    summary: O que cada nível de isolamento garante e quais anomalias ainda podem acontecer.
+    sources: [pg-transaction-iso, pg-mvcc-intro]
