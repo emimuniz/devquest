@@ -33,13 +33,13 @@ class ContentImporterTest extends ApiTestSupport {
 
 	@Test
 	void startupImportedTheShippedMissionsWithStepsChallengesAndSources() {
-		assertThat(count("select count(*) from mission where status = 'PUBLISHED'")).isEqualTo(8);
+		assertThat(count("select count(*) from mission where status = 'PUBLISHED'")).isEqualTo(12);
 		assertThat(count("select count(*) from mission where status = 'PUBLISHED' and level_id is null")).isZero();
-		assertThat(count("select count(*) from level")).isEqualTo(2);
-		assertThat(count("select count(*) from project")).isEqualTo(2);
-		assertThat(count(PUBLISHED_STEPS)).isEqualTo(23 + 5 * 7);
+		assertThat(count("select count(*) from level")).isEqualTo(3);
+		assertThat(count("select count(*) from project")).isEqualTo(3);
+		assertThat(count(PUBLISHED_STEPS)).isEqualTo(23 + 9 * 7);
 		assertThat(count("select count(*) from challenge c join mission m on m.id = c.mission_id where m.status = 'PUBLISHED'"))
-			.isEqualTo(8 + 5 * 2);
+			.isEqualTo(8 + 9 * 2);
 		assertThat(count("""
 				select count(*) from challenge c join mission m on m.id = c.mission_id
 				where m.status = 'PUBLISHED' and not exists (select 1 from challenge_option o where o.challenge_id = c.id and o.correct)
@@ -54,7 +54,7 @@ class ContentImporterTest extends ApiTestSupport {
 	void reimportingUnchangedContentChangesNothing() {
 		ImportReport report = importer.importAll(loader.load());
 
-		assertThat(report).isEqualTo(new ImportReport(0, 0, 8, 0));
+		assertThat(report).isEqualTo(new ImportReport(0, 0, 12, 0));
 	}
 
 	@Test

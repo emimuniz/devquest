@@ -30,7 +30,7 @@ class LevelJourneyTest extends ApiTestSupport {
 
 		mvc.perform(post("/api/missions/{id}/start", levelTwoMission()).with(xsrf()).session(session))
 			.andExpect(status().isConflict())
-			.andExpect(jsonPath("$.detail").value(containsString("Nível 2")));
+			.andExpect(jsonPath("$.detail").value(containsString("Nível 3")));
 	}
 
 	@Test
@@ -117,9 +117,12 @@ class LevelJourneyTest extends ApiTestSupport {
 			.andExpect(jsonPath("$.levels[1].status").value("IN_PROGRESS"));
 		mvc.perform(get("/api/today").session(session))
 			.andExpect(jsonPath("$.next.type").value("LESSON"))
-			.andExpect(jsonPath("$.level.position").value(2));
-		mvc.perform(post("/api/missions/{id}/start", levelTwoMission()).with(xsrf()).session(session))
+			.andExpect(jsonPath("$.level.position").value(2))
+			.andExpect(jsonPath("$.mission.title").value("Organizando o código com métodos"));
+		mvc.perform(post("/api/missions/{id}/start", nextLesson(session)).with(xsrf()).session(session))
 			.andExpect(status().isOk());
+		mvc.perform(post("/api/missions/{id}/start", levelTwoMission()).with(xsrf()).session(session))
+			.andExpect(status().isConflict());
 	}
 
 	private String nextLesson(MockHttpSession session) throws Exception {

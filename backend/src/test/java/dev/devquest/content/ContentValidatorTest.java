@@ -29,8 +29,8 @@ class ContentValidatorTest {
 
 	@Test
 	void shippedContentIsValid() {
-		assertThat(real.missions()).hasSize(8);
-		assertThat(real.levels()).hasSize(2);
+		assertThat(real.missions()).hasSize(12);
+		assertThat(real.levels()).hasSize(3);
 		assertThat(validator.validate(real)).isEmpty();
 	}
 
@@ -111,8 +111,9 @@ class ContentValidatorTest {
 		var level = real.levels().get(0);
 		var small = new ContentDocuments.LevelDoc(level.slug(), level.position(), level.title(), level.description(),
 				level.passScore(), level.examQuestionCount(), level.exam().subList(0, 5), level.project());
-		ContentBundle bundle = new ContentBundle(real.catalog(), List.of(small, real.levels().get(1)), real.sources(),
-				real.missions());
+		List<ContentDocuments.LevelDoc> levels = new ArrayList<>(real.levels());
+		levels.set(0, small);
+		ContentBundle bundle = new ContentBundle(real.catalog(), levels, real.sources(), real.missions());
 
 		assertThat(validator.validate(bundle)).anyMatch(e -> e.contains("o banco da prova tem 5 questões"));
 	}

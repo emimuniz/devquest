@@ -1,4 +1,5 @@
-# Níveis da jornada. Em cada nível: aulas (cada uma com questionário) → prova final sorteada do
+# Níveis da jornada. Os slugs são identificadores estáveis (não mudam ao reordenar); a ordem vem de position.
+# Em cada nível: aulas (cada uma com questionário) → prova final sorteada do
 # banco abaixo (nota mínima passScore, pode refazer) → projeto. Entregar o projeto libera o próximo nível.
 levels:
   - slug: nivel-1-primeiros-passos
@@ -174,9 +175,158 @@ levels:
         - "Como você tratou palpites fora do intervalo? Que outro caso estranho você testou?"
         - "O que foi mais difícil e o que você faria diferente numa segunda versão?"
 
-  - slug: nivel-2-bancos-de-dados
+  - slug: nivel-metodos-arrays-objetos
     position: 2
-    title: "Nível 2 · Bancos de dados relacionais"
+    title: "Nível 2 · Métodos, arrays e objetos"
+    description: "Organizar o código em métodos, guardar listas em arrays, comparar textos do jeito certo e criar seus próprios tipos."
+    passScore: 7.0
+    examQuestionCount: 10
+    exam:
+      - slug: retorno-void
+        prompt: "O que significa um método declarado como `void`?"
+        explanation: "`void` indica que o método não devolve valor; ele só executa ações."
+        options:
+          - { key: a, text: "Que ele não devolve valor", correct: true }
+          - { key: b, text: "Que ele devolve zero", correct: false }
+          - { key: c, text: "Que ele não pode ter parâmetros", correct: false }
+          - { key: d, text: "Que ele está vazio e não faz nada", correct: false }
+      - slug: chamada-retorno
+        prompt: "Dado `static int dobro(int n) { return n * 2; }`, quanto vale `dobro(dobro(3))`?"
+        explanation: "A chamada de dentro roda primeiro: dobro(3) = 6; depois dobro(6) = 12."
+        options:
+          - { key: a, text: "6", correct: false }
+          - { key: b, text: "9", correct: false }
+          - { key: c, text: "12", correct: true }
+          - { key: d, text: "Erro de compilação", correct: false }
+      - slug: parametro-vs-argumento
+        prompt: "Em `static double area(double lado)` chamado como `area(4.0)`, o que é `4.0`?"
+        explanation: "O valor passado na chamada é o argumento; ele é recebido pelo parâmetro `lado`."
+        options:
+          - { key: a, text: "O tipo de retorno", correct: false }
+          - { key: b, text: "O argumento recebido pelo parâmetro lado", correct: true }
+          - { key: c, text: "O nome do método", correct: false }
+          - { key: d, text: "Uma variável global", correct: false }
+      - slug: return-tipo
+        prompt: "Um método `static int idade()` termina com `return \"30\";`. O que acontece?"
+        explanation: "O valor devolvido precisa combinar com o tipo de retorno declarado; texto não é int, então não compila."
+        options:
+          - { key: a, text: "Devolve 30", correct: false }
+          - { key: b, text: "Erro de compilação", correct: true }
+          - { key: c, text: "Devolve null", correct: false }
+          - { key: d, text: "Converte automaticamente", correct: false }
+      - slug: primeiro-indice
+        prompt: "Em `int[] notas = {7, 8, 9};`, quanto vale `notas[0]`?"
+        explanation: "Os índices começam em 0, então `notas[0]` é o primeiro elemento: 7."
+        options:
+          - { key: a, text: "7", correct: true }
+          - { key: b, text: "8", correct: false }
+          - { key: c, text: "9", correct: false }
+          - { key: d, text: "Erro: o primeiro índice é 1", correct: false }
+      - slug: ultimo-indice
+        prompt: "Qual expressão acessa o último elemento de qualquer array `a` não vazio?"
+        explanation: "Com índices de 0 a length - 1, o último é `a[a.length - 1]`."
+        options:
+          - { key: a, text: "`a[a.length]`", correct: false }
+          - { key: b, text: "`a[a.length - 1]`", correct: true }
+          - { key: c, text: "`a[-1]`", correct: false }
+          - { key: d, text: "`a.last()`", correct: false }
+      - slug: fora-dos-limites
+        prompt: "O que acontece ao executar `int[] v = new int[3]; v[3] = 10;`?"
+        explanation: "Os índices válidos são 0, 1 e 2. Acessar o índice 3 lança `ArrayIndexOutOfBoundsException`."
+        options:
+          - { key: a, text: "O array cresce para 4 posições", correct: false }
+          - { key: b, text: "`ArrayIndexOutOfBoundsException` ao executar", correct: true }
+          - { key: c, text: "O valor é ignorado", correct: false }
+          - { key: d, text: "Erro de compilação", correct: false }
+      - slug: tamanho-fixo
+        prompt: "Depois de criado, o tamanho de um array pode mudar?"
+        explanation: "Não: o tamanho é definido na criação e fica fixo. Para crescer, é preciso criar outro array (ou usar uma coleção)."
+        options:
+          - { key: a, text: "Sim, cresce sozinho", correct: false }
+          - { key: b, text: "Não, é fixo", correct: true }
+          - { key: c, text: "Só diminui", correct: false }
+          - { key: d, text: "Só se for de String", correct: false }
+      - slug: comparar-texto
+        prompt: "Qual é a forma correta de saber se dois textos têm o mesmo conteúdo?"
+        explanation: "`equals` compara o conteúdo. `==` entre objetos compara se são o mesmo objeto, o que pode dar falso mesmo com textos iguais."
+        options:
+          - { key: a, text: "`a == b`", correct: false }
+          - { key: b, text: "`a.equals(b)`", correct: true }
+          - { key: c, text: "`a = b`", correct: false }
+          - { key: d, text: "`a.length() == b.length()`", correct: false }
+      - slug: string-imutavel
+        prompt: "Depois de `String s = \"oi\"; s.toUpperCase();`, quanto vale `s`?"
+        explanation: "String é imutável: `toUpperCase()` devolve uma nova String e não altera `s`. Seria preciso `s = s.toUpperCase();`."
+        options:
+          - { key: a, text: "\"OI\"", correct: false }
+          - { key: b, text: "\"oi\"", correct: true }
+          - { key: c, text: "null", correct: false }
+          - { key: d, text: "Erro de compilação", correct: false }
+      - slug: comprimento-string
+        prompt: "Quanto vale `\"Java\".length()`?"
+        explanation: "`length()` devolve a quantidade de caracteres: 4."
+        options:
+          - { key: a, text: "3", correct: false }
+          - { key: b, text: "4", correct: true }
+          - { key: c, text: "5", correct: false }
+          - { key: d, text: "Erro: String não tem length", correct: false }
+      - slug: classe-objeto
+        prompt: "Qual frase descreve a relação entre classe e objeto?"
+        explanation: "A classe é o molde; cada objeto é uma instância criada a partir dela, com seus próprios valores."
+        options:
+          - { key: a, text: "São a mesma coisa", correct: false }
+          - { key: b, text: "A classe é o molde; objetos são instâncias criadas a partir dela", correct: true }
+          - { key: c, text: "Um objeto pode ter várias classes ao mesmo tempo", correct: false }
+          - { key: d, text: "Classes só existem em arrays", correct: false }
+      - slug: construtor
+        prompt: "Como se reconhece um construtor na classe `Aluno`?"
+        explanation: "Construtores têm o mesmo nome da classe e nenhum tipo de retorno (nem `void`)."
+        options:
+          - { key: a, text: "Tem o nome `Aluno` e nenhum tipo de retorno", correct: true }
+          - { key: b, text: "Chama-se `main`", correct: false }
+          - { key: c, text: "Tem tipo de retorno `void`", correct: false }
+          - { key: d, text: "Começa com `new`", correct: false }
+      - slug: operador-new
+        prompt: "O que `new Aluno(\"Ana\")` faz?"
+        explanation: "`new` cria um objeto novo da classe e chama o construtor que recebe uma String para inicializá-lo."
+        options:
+          - { key: a, text: "Cria um objeto e chama o construtor", correct: true }
+          - { key: b, text: "Cria uma nova classe", correct: false }
+          - { key: c, text: "Copia um aluno existente", correct: false }
+          - { key: d, text: "Só declara uma variável", correct: false }
+    project:
+      slug: notas-da-turma
+      title: "Projeto do Nível 2 · Notas da turma"
+      brief: |
+        Crie um programa de console que organize as notas de uma turma pequena. Cada aluno tem um
+        nome e três notas. O programa mostra a média de cada aluno, se ele foi aprovado (média 7
+        ou mais) e quem teve a maior média da turma.
+
+        Exemplo de saída (os nomes e notas são seus):
+
+        ```text
+        Ana    média: 8.3  aprovada
+        Bruno  média: 6.0  recuperação
+        Maior média: Ana (8.3)
+        ```
+
+        Publique o código num repositório e entregue o link. Não há correção automática: você
+        confirma cada requisito e explica suas decisões por escrito.
+      requirements:
+        - "Existe uma classe `Aluno` com nome e um array de 3 notas, inicializados por um construtor."
+        - "`Aluno` tem um método que calcula e devolve a média (com return)."
+        - "Os alunos ficam num array de `Aluno` com pelo menos 4 alunos, percorrido com um laço."
+        - "O relatório mostra média e situação de cada aluno e o nome de quem teve a maior média."
+        - "Pelo menos um método auxiliar (por exemplo, para decidir a situação) evita repetir código."
+        - "Textos são comparados com `equals`, nunca com `==` (se houver comparação de texto)."
+      reflection:
+        - "Por que a média ficou como um método da classe Aluno, e não solta no main?"
+        - "Como você encontrou a maior média? Que caso de empate você considerou?"
+        - "Onde você poderia ter caído num ArrayIndexOutOfBoundsException, e como evitou?"
+
+  - slug: nivel-2-bancos-de-dados
+    position: 3
+    title: "Nível 3 · Bancos de dados relacionais"
     description: "Índices, planos de execução e transações: como o banco encontra e protege seus dados."
     passScore: 7.0
     examQuestionCount: 10
@@ -279,7 +429,7 @@ levels:
           - { key: d, text: "Só se houver índice", correct: false }
     project:
       slug: banco-da-biblioteca
-      title: "Projeto do Nível 2 · O banco de dados da biblioteca"
+      title: "Projeto do Nível 3 · O banco de dados da biblioteca"
       brief: |
         Modele e otimize o banco de uma pequena biblioteca no PostgreSQL: livros, leitores e
         empréstimos. Escreva os scripts SQL num repositório e entregue o link.

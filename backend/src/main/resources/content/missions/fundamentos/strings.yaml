@@ -1,0 +1,176 @@
+slug: trabalhando-com-strings
+concept: strings
+level: nivel-metodos-arrays-objetos
+title: Trabalhando com textos
+objective: Usar métodos de String e comparar textos com equals, entendendo por que == engana.
+estimatedMinutes: 20
+difficulty: EASY
+position: 1
+status: PUBLISHED
+references: [java-tutorial-strings, java-tutorial-compare-strings, jls-reference-equality]
+
+steps:
+  - kind: CURIOSITY
+    title: A senha certa que foi recusada
+    claim: HYPOTHETICAL
+    body: |
+      Um sistema compara a senha digitada com a senha guardada usando `==`. Nos testes, tudo
+      funciona. Em produção, a pessoa digita a senha **certa** e o sistema diz que está errada.
+
+      **Pense:** como dois textos iguais podem ser considerados diferentes?
+
+  - kind: EXPLANATION
+    title: Métodos úteis de String
+    claim: FACT
+    sources: [java-tutorial-strings, java-tutorial-compare-strings]
+    body: |
+      Uma `String` é um objeto com vários métodos prontos:
+
+      ```java
+      String nome = "Ana Souza";
+
+      nome.length();             // 9 (quantidade de caracteres, contando o espaço)
+      nome.charAt(0);            // 'A' (caractere no índice 0)
+      nome.toUpperCase();        // "ANA SOUZA" (uma NOVA String)
+      nome.contains("Souza");    // true
+      nome.equals("Ana Souza");  // true: mesmo conteúdo
+      nome.equalsIgnoreCase("ana souza"); // true, ignorando maiúsculas
+      ```
+
+      **String é imutável:** nenhum método altera a String original. `toUpperCase()` devolve uma
+      String nova, então, para guardar o resultado, é preciso atribuir: `nome = nome.toUpperCase();`.
+
+  - kind: INTERNALS
+    title: "== compara referências, equals compara conteúdo"
+    claim: FACT
+    sources: [jls-reference-equality, java-tutorial-compare-strings]
+    body: |
+      Uma variável do tipo `String` não guarda o texto em si, e sim uma **referência** para um
+      objeto. Entre referências, `==` só é verdadeiro quando as duas apontam para o **mesmo objeto**.
+
+      ```text
+      digitada ──▶ [ "segredo" ]     objeto A (veio do teclado)
+      guardada ──▶ [ "segredo" ]     objeto B (veio do banco)
+
+      digitada == guardada         → false (objetos diferentes)
+      digitada.equals(guardada)    → true  (mesmo conteúdo)
+      ```
+
+      Às vezes as duas variáveis acabam apontando para o mesmo objeto, e aí `==` dá `true`. É isso
+      que torna o bug traiçoeiro: pode passar num teste e falhar com dados reais, que chegam do
+      teclado ou do banco como objetos diferentes.
+      **Para comparar conteúdo, use sempre `equals`.**
+
+  - kind: EXPERIMENT
+    title: "Previsão: o que mudou?"
+    claim: HYPOTHETICAL
+    challenge: string-nao-muda
+    body: Lembre que String é imutável.
+
+  - kind: CHALLENGE
+    title: "Desafio: conserte a verificação de senha"
+    claim: HYPOTHETICAL
+    challenge: corrigir-senha
+    body: Escolha a correção certa para o bug do começo da aula.
+
+  - kind: FEEDBACK
+    title: Comparações que valem a pena conhecer
+    claim: INTERPRETATION
+    sources: [java-tutorial-compare-strings]
+    body: |
+      - `equalsIgnoreCase` para comparar sem diferenciar maiúsculas (e-mails, por exemplo).
+      - `startsWith`/`endsWith` para prefixos e sufixos.
+      - `compareTo` para ordenar em ordem alfabética.
+
+      Em senhas de verdade, sistemas não guardam o texto da senha: guardam um *hash*. Esse é um
+      tema de segurança para mais adiante.
+
+  - kind: SUMMARY
+    title: O que levar desta aula
+    claim: INTERPRETATION
+    body: |
+      - `length`, `charAt`, `toUpperCase`, `contains`, `equals`, `equalsIgnoreCase`.
+      - String é imutável: métodos devolvem uma nova String.
+      - `==` compara se é o mesmo objeto; `equals` compara o conteúdo.
+
+      **Pergunta de recuperação:** por que `==` entre Strings pode funcionar nos testes e falhar
+      em produção?
+
+challenges:
+  - slug: string-nao-muda
+    format: CODE_OUTPUT
+    difficulty: EASY
+    objective: Entender a imutabilidade de String.
+    prompt: |
+      ```java
+      String cidade = "recife";
+      cidade.toUpperCase();
+      System.out.println(cidade);
+      ```
+      O que é impresso?
+    criteria: Saber que toUpperCase devolve uma nova String sem alterar a original.
+    hints:
+      - O resultado de `toUpperCase()` foi guardado em algum lugar?
+    options:
+      - { key: a, text: "RECIFE", correct: false, explanation: "Só seria assim com `cidade = cidade.toUpperCase();`." }
+      - { key: b, text: "recife", correct: true, explanation: "Isso: a nova String em maiúsculas foi descartada; cidade continua igual." }
+      - { key: c, text: "Recife", correct: false, explanation: "Nenhum método aqui deixa só a primeira letra maiúscula." }
+      - { key: d, text: "Erro de compilação", correct: false, explanation: "Chamar um método e ignorar o resultado compila normalmente." }
+    solution: "Imprime `recife`. Para guardar a versão em maiúsculas: `cidade = cidade.toUpperCase();`."
+    commonMistakes: "Achar que métodos de String alteram a String original."
+
+  - slug: corrigir-senha
+    format: BUG_HUNT
+    difficulty: MEDIUM
+    objective: Comparar textos pelo conteúdo.
+    prompt: |
+      ```java
+      if (digitada == guardada) {
+          System.out.println("Bem-vindo!");
+      }
+      ```
+      Qual é a correção certa?
+    criteria: Trocar a comparação de referência por comparação de conteúdo.
+    hints:
+      - "`==` entre objetos pergunta \"é o mesmo objeto?\"."
+    options:
+      - { key: a, text: "`if (digitada.equals(guardada))`", correct: true, explanation: "Exato: equals compara o conteúdo dos textos." }
+      - { key: b, text: "`if (digitada = guardada)`", correct: false, explanation: "Um `=` é atribuição, não comparação; nem compila numa condição com String." }
+      - { key: c, text: "`if (digitada.length() == guardada.length())`", correct: false, explanation: "Textos diferentes podem ter o mesmo tamanho: qualquer senha de 7 letras passaria." }
+      - { key: d, text: "`if (digitada.contains(guardada))`", correct: false, explanation: "Aceitaria \"segredo123\" como se fosse \"segredo\"." }
+    solution: "`digitada.equals(guardada)`. Se `digitada` puder ser null, inverta: `guardada.equals(digitada)`."
+    commonMistakes: "Usar == com Strings porque \"funcionou no teste\"."
+
+quiz:
+  - slug: comparar-conteudo
+    prompt: "Qual método compara o conteúdo de duas Strings?"
+    explanation: "`equals` compara o conteúdo; `==` compara se são o mesmo objeto."
+    options:
+      - { key: a, text: "`==`", correct: false }
+      - { key: b, text: "`equals`", correct: true }
+      - { key: c, text: "`length`", correct: false }
+      - { key: d, text: "`charAt`", correct: false }
+  - slug: imutavel
+    prompt: "O que significa String ser imutável?"
+    explanation: "Depois de criada, uma String não muda; métodos como toUpperCase devolvem uma String nova."
+    options:
+      - { key: a, text: "Que ela não pode ser impressa", correct: false }
+      - { key: b, text: "Que, depois de criada, ela não muda", correct: true }
+      - { key: c, text: "Que ela só aceita letras maiúsculas", correct: false }
+      - { key: d, text: "Que ela não pode ser comparada", correct: false }
+  - slug: char-at
+    prompt: "Quanto vale `\"DevQuest\".charAt(3)`?"
+    explanation: "Índices começam em 0: D(0) e(1) v(2) Q(3)."
+    options:
+      - { key: a, text: "'v'", correct: false }
+      - { key: b, text: "'Q'", correct: true }
+      - { key: c, text: "'u'", correct: false }
+      - { key: d, text: "'e'", correct: false }
+  - slug: ignorar-maiusculas
+    prompt: "Qual expressão é verdadeira para `email = \"Ana@Exemplo.com\"`?"
+    explanation: "`equalsIgnoreCase` ignora diferenças entre maiúsculas e minúsculas."
+    options:
+      - { key: a, text: "`email.equals(\"ana@exemplo.com\")`", correct: false }
+      - { key: b, text: "`email.equalsIgnoreCase(\"ana@exemplo.com\")`", correct: true }
+      - { key: c, text: "`email == \"ana@exemplo.com\"`", correct: false }
+      - { key: d, text: "Nenhuma", correct: false }

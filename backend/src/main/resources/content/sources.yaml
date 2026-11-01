@@ -262,3 +262,102 @@ sources:
     validation: VERIFIED
     summary: "Estrutura do for: inicialização (uma vez), condição de término (encerra quando falsa) e incremento a cada volta."
 
+  - slug: java-tutorial-methods
+    type: OFFICIAL_DOCS
+    title: "The Java Tutorials — Defining Methods"
+    author: Oracle
+    url: https://docs.oracle.com/javase/tutorial/java/javaOO/methods.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "Partes da declaração de um método: modificadores, tipo de retorno, nome, parâmetros e corpo."
+
+  - slug: java-tutorial-return
+    type: OFFICIAL_DOCS
+    title: "The Java Tutorials — Returning a Value from a Method"
+    author: Oracle
+    url: https://docs.oracle.com/javase/tutorial/java/javaOO/returnvalue.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "O tipo de retorno é declarado no método e o valor é devolvido com return; métodos void não devolvem valor."
+
+  - slug: java-tutorial-arguments
+    type: OFFICIAL_DOCS
+    title: "The Java Tutorials — Passing Information to a Method or a Constructor"
+    author: Oracle
+    url: https://docs.oracle.com/javase/tutorial/java/javaOO/arguments.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "Parâmetros declarados no método recebem os argumentos passados na chamada."
+
+  - slug: java-tutorial-arrays
+    type: OFFICIAL_DOCS
+    title: "The Java Tutorials — Arrays"
+    author: Oracle
+    url: https://docs.oracle.com/javase/tutorial/java/nutsandbolts/arrays.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "Um array guarda uma quantidade fixa de valores do mesmo tipo; o tamanho é definido na criação e os índices começam em 0."
+
+  - slug: javadoc-aioobe
+    type: OFFICIAL_DOCS
+    title: "Java SE 21 API — ArrayIndexOutOfBoundsException"
+    author: Oracle
+    url: https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/ArrayIndexOutOfBoundsException.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "Lançada quando um array é acessado com índice negativo ou maior ou igual ao tamanho."
+
+  - slug: java-tutorial-strings
+    type: OFFICIAL_DOCS
+    title: "The Java Tutorials — Strings"
+    author: Oracle
+    url: https://docs.oracle.com/javase/tutorial/java/data/strings.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "Criação e métodos de String; String é imutável."
+
+  - slug: java-tutorial-compare-strings
+    type: OFFICIAL_DOCS
+    title: "The Java Tutorials — Comparing Strings and Portions of Strings"
+    author: Oracle
+    url: https://docs.oracle.com/javase/tutorial/java/data/comparestrings.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "Métodos de comparação de String, como equals e equalsIgnoreCase."
+
+  - slug: jls-reference-equality
+    type: OFFICIAL_DOCS
+    title: "The Java Language Specification, Java SE 21 — 15.21.3 Reference Equality Operators == and !="
+    author: Oracle
+    url: https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.21.3
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "Entre referências, == é verdadeiro só quando as duas apontam para o mesmo objeto (ou ambas são null)."
+
+  - slug: java-tutorial-classes
+    type: OFFICIAL_DOCS
+    title: "The Java Tutorials — Classes"
+    author: Oracle
+    url: https://docs.oracle.com/javase/tutorial/java/javaOO/classes.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "Como declarar uma classe com campos e métodos."
+
+  - slug: java-tutorial-constructors
+    type: OFFICIAL_DOCS
+    title: "The Java Tutorials — Providing Constructors for Your Classes"
+    author: Oracle
+    url: https://docs.oracle.com/javase/tutorial/java/javaOO/constructors.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "Construtores criam objetos a partir da classe; usam o nome da classe e não têm tipo de retorno."
+
+  - slug: java-tutorial-object-creation
+    type: OFFICIAL_DOCS
+    title: "The Java Tutorials — Creating Objects"
+    author: Oracle
+    url: https://docs.oracle.com/javase/tutorial/java/javaOO/objectcreation.html
+    accessedOn: 2026-11-01
+    validation: VERIFIED
+    summary: "O operador new cria o objeto e chama um construtor para inicializá-lo."
+

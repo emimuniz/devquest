@@ -1,0 +1,174 @@
+slug: organizando-com-metodos
+concept: metodos
+level: nivel-metodos-arrays-objetos
+title: Organizando o código com métodos
+objective: Criar métodos com parâmetros e retorno, e saber quando usar void.
+estimatedMinutes: 20
+difficulty: EASY
+position: 1
+status: PUBLISHED
+references: [java-tutorial-methods, java-tutorial-return, java-tutorial-arguments]
+
+steps:
+  - kind: CURIOSITY
+    title: A mesma conta em cinco lugares
+    claim: HYPOTHETICAL
+    body: |
+      Um programa de loja calcula o preço com desconto em cinco telas diferentes, copiando a
+      mesma fórmula. Um dia o desconto muda de 10% para 15%, e alguém esquece de atualizar uma
+      das cópias. O cliente vê dois preços diferentes para o mesmo produto.
+
+      **Pense:** como escrever a fórmula uma vez só e usá-la em todo lugar?
+
+  - kind: EXPLANATION
+    title: Um método dá nome a um trecho de código
+    claim: FACT
+    sources: [java-tutorial-methods, java-tutorial-return, java-tutorial-arguments]
+    body: |
+      ```java
+      static double comDesconto(double preco, double percentual) {
+          return preco - preco * percentual / 100;
+      }
+      ```
+
+      | Parte | Neste exemplo |
+      |---|---|
+      | Tipo de retorno | `double`: o método devolve um número decimal |
+      | Nome | `comDesconto` |
+      | Parâmetros | `preco` e `percentual`: os dados que ele recebe |
+      | Corpo | entre chaves; `return` devolve o resultado |
+
+      Para usar, **chame** o método passando **argumentos**:
+
+      ```java
+      double total = comDesconto(200.0, 15);   // 170.0
+      ```
+
+      Um método que só executa uma ação e não devolve nada é declarado como `void`:
+
+      ```java
+      static void saudar(String nome) {
+          System.out.println("Olá, " + nome + "!");
+      }
+      ```
+
+  - kind: INTERNALS
+    title: O que acontece numa chamada
+    claim: FACT
+    sources: [java-tutorial-arguments, java-tutorial-return]
+    body: |
+      Em `comDesconto(200.0, 15)`:
+
+      1. Os argumentos `200.0` e `15` são copiados para os parâmetros `preco` e `percentual`.
+      2. O corpo do método executa.
+      3. `return` encerra o método e entrega o valor para quem chamou: a chamada inteira "vira"
+         `170.0`.
+
+      O valor do `return` precisa combinar com o tipo declarado: um método `int` não pode
+      devolver texto. Um método `void` não precisa de `return`.
+
+      As chamadas podem se encaixar: em `comDesconto(comDesconto(200, 10), 10)`, a de dentro roda
+      primeiro (180.0) e o resultado vira argumento da de fora (162.0).
+
+  - kind: EXPERIMENT
+    title: "Previsão: quanto volta?"
+    claim: HYPOTHETICAL
+    challenge: quanto-volta
+    body: Siga a chamada de dentro para fora.
+
+  - kind: CHALLENGE
+    title: "Desafio: void ou retorno?"
+    claim: HYPOTHETICAL
+    challenge: void-ou-retorno
+    body: Escolha a assinatura certa para cada necessidade.
+
+  - kind: FEEDBACK
+    title: Métodos pequenos, nomes claros
+    claim: OPINION
+    body: |
+      Um bom método faz **uma** coisa e tem um nome que diz o quê: `calcularFrete`,
+      `ehMaiorDeIdade`. Quando um método começa a precisar de comentários para explicar cada
+      trecho, geralmente dá para quebrá-lo em métodos menores.
+
+  - kind: SUMMARY
+    title: O que levar desta aula
+    claim: INTERPRETATION
+    body: |
+      - Método = tipo de retorno + nome + parâmetros + corpo.
+      - Argumentos da chamada viram parâmetros; `return` devolve o resultado.
+      - `void` para ações sem resultado; o valor devolvido precisa combinar com o tipo.
+
+      **Pergunta de recuperação:** qual a diferença entre parâmetro e argumento?
+
+challenges:
+  - slug: quanto-volta
+    format: CODE_OUTPUT
+    difficulty: EASY
+    objective: Prever o resultado de chamadas encaixadas.
+    prompt: |
+      ```java
+      static int triplo(int n) {
+          return n * 3;
+      }
+      ```
+      Quanto vale `triplo(triplo(2))`?
+    criteria: Resolver a chamada de dentro antes da de fora.
+    hints:
+      - Calcule primeiro `triplo(2)`.
+    options:
+      - { key: a, text: "6", correct: false, explanation: "6 é só a chamada de dentro; o resultado ainda passa pela de fora." }
+      - { key: b, text: "18", correct: true, explanation: "Isso: triplo(2) = 6, depois triplo(6) = 18." }
+      - { key: c, text: "12", correct: false, explanation: "Seria o caso se uma das chamadas dobrasse em vez de triplicar." }
+      - { key: d, text: "Erro de compilação", correct: false, explanation: "O resultado int de uma chamada pode ser argumento de outra que recebe int." }
+    solution: "`triplo(2)` devolve 6; `triplo(6)` devolve 18."
+    commonMistakes: "Resolver só a chamada de fora ou somar em vez de multiplicar."
+
+  - slug: void-ou-retorno
+    format: CONCEPT
+    difficulty: EASY
+    objective: Escolher entre void e tipo de retorno.
+    prompt: "Você precisa de um método que diga se um número é par, para usar num `if`. Qual assinatura serve?"
+    criteria: Perceber que, para usar o resultado numa condição, o método precisa devolver boolean.
+    hints:
+      - O `if` precisa de um valor verdadeiro ou falso.
+    options:
+      - { key: a, text: "`static void ehPar(int n)`", correct: false, explanation: "void não devolve nada; não daria para usar o resultado no if." }
+      - { key: b, text: "`static boolean ehPar(int n)`", correct: true, explanation: "Exato: devolve true/false e pode ser usado como `if (ehPar(x))`." }
+      - { key: c, text: "`static int ehPar()`", correct: false, explanation: "Sem parâmetro, o método não sabe qual número testar; e int não é verdadeiro/falso." }
+      - { key: d, text: "`static String ehPar(int n)`", correct: false, explanation: "Devolver \"sim\"/\"não\" obriga a comparar textos; boolean é feito para isso." }
+    solution: "`static boolean ehPar(int n) { return n % 2 == 0; }`, usado como `if (ehPar(numero)) { ... }`."
+    commonMistakes: "Usar void e imprimir o resultado em vez de devolvê-lo."
+
+quiz:
+  - slug: o-que-return-faz
+    prompt: "O que `return` faz dentro de um método?"
+    explanation: "Encerra o método e entrega o valor para quem chamou."
+    options:
+      - { key: a, text: "Encerra o método e devolve o valor para quem chamou", correct: true }
+      - { key: b, text: "Imprime o valor na tela", correct: false }
+      - { key: c, text: "Reinicia o método", correct: false }
+      - { key: d, text: "Declara uma variável", correct: false }
+  - slug: void-significa
+    prompt: "Um método `void` precisa terminar com `return valor;`?"
+    explanation: "Não. void não devolve valor, então não há valor para retornar."
+    options:
+      - { key: a, text: "Sim, sempre", correct: false }
+      - { key: b, text: "Não", correct: true }
+      - { key: c, text: "Só se tiver parâmetros", correct: false }
+      - { key: d, text: "Só no main", correct: false }
+  - slug: argumentos-ordem
+    prompt: "Em `comDesconto(200.0, 15)`, qual parâmetro recebe 15?"
+    explanation: "Os argumentos vão para os parâmetros na mesma ordem: o segundo argumento vai para o segundo parâmetro, `percentual`."
+    options:
+      - { key: a, text: "`preco`", correct: false }
+      - { key: b, text: "`percentual`", correct: true }
+      - { key: c, text: "Nenhum", correct: false }
+      - { key: d, text: "Os dois", correct: false }
+  - slug: motivo-metodo
+    prompt: "Qual é o principal ganho de colocar uma fórmula repetida num método?"
+    explanation: "A regra fica num lugar só: mudar uma vez atualiza todos os usos."
+    options:
+      - { key: a, text: "O programa fica maior", correct: false }
+      - { key: b, text: "A regra fica num lugar só e é mudada uma vez", correct: true }
+      - { key: c, text: "Evita usar variáveis", correct: false }
+      - { key: d, text: "Dispensa testes", correct: false }

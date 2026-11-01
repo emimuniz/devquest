@@ -1,0 +1,169 @@
+slug: listas-com-arrays
+concept: arrays
+level: nivel-metodos-arrays-objetos
+title: Guardando listas com arrays
+objective: Criar arrays, acessar elementos pelo índice e percorrê-los com laços sem sair dos limites.
+estimatedMinutes: 20
+difficulty: EASY
+position: 1
+status: PUBLISHED
+references: [java-tutorial-arrays, javadoc-aioobe]
+
+steps:
+  - kind: CURIOSITY
+    title: Trinta variáveis para trinta notas?
+    claim: HYPOTHETICAL
+    body: |
+      Para calcular a média de uma turma de 30 alunos, você poderia criar `nota1`, `nota2`, ...,
+      `nota30`. E para somar? Uma linha enorme com 30 parcelas. E se a turma tiver 31?
+
+      **Pense:** como guardar muitos valores do mesmo tipo e tratá-los num laço?
+
+  - kind: EXPLANATION
+    title: Um array guarda vários valores numa fila numerada
+    claim: FACT
+    sources: [java-tutorial-arrays]
+    body: |
+      ```java
+      double[] notas = {7.5, 8.0, 6.5, 9.0};
+
+      System.out.println(notas[0]);       // 7.5 (primeiro)
+      System.out.println(notas.length);   // 4   (quantidade)
+      notas[2] = 7.0;                     // troca o terceiro valor
+      ```
+
+      - Todos os valores são do **mesmo tipo**.
+      - Cada posição tem um **índice**, que começa em **0**.
+      - `length` diz quantos elementos o array tem.
+      - O tamanho é definido na criação e **não muda** depois.
+
+      Também dá para criar vazio, com tamanho fixo: `int[] pontos = new int[5];`.
+
+  - kind: INTERNALS
+    title: Percorrendo e respeitando os limites
+    claim: FACT
+    sources: [java-tutorial-arrays, javadoc-aioobe]
+    body: |
+      O padrão para visitar cada elemento usa o índice de `0` até `length - 1`:
+
+      ```java
+      double soma = 0;
+      for (int i = 0; i < notas.length; i++) {
+          soma = soma + notas[i];
+      }
+      double media = soma / notas.length;
+      ```
+
+      Repare em `i < notas.length` (e não `<=`): o último índice válido é `length - 1`. Acessar um
+      índice negativo, ou maior ou igual ao tamanho, interrompe o programa com
+      `ArrayIndexOutOfBoundsException`.
+
+  - kind: EXPERIMENT
+    title: "Previsão: qual elemento?"
+    claim: HYPOTHETICAL
+    challenge: qual-elemento
+    body: Lembre de onde os índices começam.
+
+  - kind: CHALLENGE
+    title: "Desafio: o laço que quebra"
+    claim: HYPOTHETICAL
+    challenge: laco-que-quebra
+    body: Encontre o erro de limite.
+
+  - kind: FEEDBACK
+    title: Quando o array não basta
+    claim: INTERPRETATION
+    body: |
+      Arrays são ótimos quando a quantidade é conhecida. Quando a lista precisa crescer (alunos
+      que se matriculam ao longo do ano), Java oferece coleções como `ArrayList`, que você vai
+      conhecer mais adiante. Por baixo, muitas delas usam arrays.
+
+  - kind: SUMMARY
+    title: O que levar desta aula
+    claim: INTERPRETATION
+    body: |
+      - Array: valores do mesmo tipo, índices de `0` a `length - 1`, tamanho fixo.
+      - Percorra com `for (int i = 0; i < a.length; i++)`.
+      - Índice fora dos limites lança `ArrayIndexOutOfBoundsException`.
+
+      **Pergunta de recuperação:** num array de 10 elementos, qual é o índice do último?
+
+challenges:
+  - slug: qual-elemento
+    format: CODE_OUTPUT
+    difficulty: EASY
+    objective: Acessar elementos pelo índice.
+    prompt: |
+      ```java
+      String[] dias = {"seg", "ter", "qua", "qui", "sex"};
+      System.out.println(dias[2]);
+      ```
+      O que é impresso?
+    criteria: Contar os índices a partir de 0.
+    hints:
+      - "`dias[0]` é \"seg\"."
+    options:
+      - { key: a, text: "ter", correct: false, explanation: "\"ter\" está no índice 1." }
+      - { key: b, text: "qua", correct: true, explanation: "Isso: índices 0 = seg, 1 = ter, 2 = qua." }
+      - { key: c, text: "qui", correct: false, explanation: "\"qui\" está no índice 3; contar a partir de 1 leva a esse erro." }
+      - { key: d, text: "Erro: índice inválido", correct: false, explanation: "O array tem 5 elementos (0 a 4); 2 é válido." }
+    solution: "Imprime `qua`, o elemento de índice 2."
+    commonMistakes: "Contar a partir de 1."
+
+  - slug: laco-que-quebra
+    format: BUG_HUNT
+    difficulty: EASY
+    objective: Encontrar o erro de limite ao percorrer um array.
+    prompt: |
+      ```java
+      int[] v = {4, 8, 15};
+      for (int i = 0; i <= v.length; i++) {
+          System.out.println(v[i]);
+      }
+      ```
+      O que acontece?
+    criteria: Perceber que `<=` faz o laço tentar o índice igual ao tamanho.
+    hints:
+      - Quais valores i assume?
+      - Qual é o maior índice válido?
+    options:
+      - { key: a, text: "Imprime 4, 8 e 15 normalmente", correct: false, explanation: "Imprime, mas depois tenta v[3], que não existe." }
+      - { key: b, text: "Imprime 4, 8, 15 e então lança ArrayIndexOutOfBoundsException", correct: true, explanation: "Exato: com `<=`, i chega a 3, e v[3] está fora dos limites." }
+      - { key: c, text: "Não compila", correct: false, explanation: "Compila: o compilador não verifica limites de índices." }
+      - { key: d, text: "Laço infinito", correct: false, explanation: "i cresce até 3 e o laço termina, mas antes ocorre o erro." }
+    solution: "Trocar `<=` por `<`: `for (int i = 0; i < v.length; i++)`."
+    commonMistakes: "Usar `<=` com `length`, ou começar em 1."
+
+quiz:
+  - slug: indice-inicial
+    prompt: "Qual é o índice do primeiro elemento de um array?"
+    explanation: "Os índices começam em 0."
+    options:
+      - { key: a, text: "0", correct: true }
+      - { key: b, text: "1", correct: false }
+      - { key: c, text: "-1", correct: false }
+      - { key: d, text: "Depende do tipo", correct: false }
+  - slug: length
+    prompt: "Para `int[] a = new int[7];`, quanto vale `a.length`?"
+    explanation: "length é a quantidade de posições definida na criação: 7."
+    options:
+      - { key: a, text: "6", correct: false }
+      - { key: b, text: "7", correct: true }
+      - { key: c, text: "0", correct: false }
+      - { key: d, text: "8", correct: false }
+  - slug: mesmo-tipo
+    prompt: "Um array `double[]` pode guardar um texto?"
+    explanation: "Não: todos os elementos de um array são do tipo declarado."
+    options:
+      - { key: a, text: "Sim", correct: false }
+      - { key: b, text: "Não", correct: true }
+      - { key: c, text: "Só no último índice", correct: false }
+      - { key: d, text: "Só se o array for grande", correct: false }
+  - slug: excecao-limite
+    prompt: "Qual erro aparece ao acessar `a[a.length]`?"
+    explanation: "O último índice válido é length - 1; acessar length lança ArrayIndexOutOfBoundsException."
+    options:
+      - { key: a, text: "NullPointerException", correct: false }
+      - { key: b, text: "ArrayIndexOutOfBoundsException", correct: true }
+      - { key: c, text: "Erro de compilação", correct: false }
+      - { key: d, text: "Nenhum, devolve 0", correct: false }

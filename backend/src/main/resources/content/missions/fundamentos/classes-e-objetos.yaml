@@ -1,0 +1,187 @@
+slug: criando-seus-tipos
+concept: classes-e-objetos
+level: nivel-metodos-arrays-objetos
+title: Criando seus próprios tipos com classes
+objective: Declarar uma classe com atributos, construtor e métodos, e criar objetos com new.
+estimatedMinutes: 25
+difficulty: MEDIUM
+position: 1
+status: PUBLISHED
+references: [java-tutorial-classes, java-tutorial-constructors, java-tutorial-object-creation]
+
+steps:
+  - kind: CURIOSITY
+    title: Três arrays que precisam andar juntos
+    claim: HYPOTHETICAL
+    body: |
+      Para guardar alunos, alguém criou três arrays: `nomes[]`, `idades[]` e `medias[]`. O aluno
+      da posição 4 está espalhado nos três. Um dia, ao remover alguém, um dos arrays fica
+      desalinhado, e a média de um aluno aparece no nome de outro.
+
+      **Pense:** dá para juntar nome, idade e média num "pacote" só?
+
+  - kind: EXPLANATION
+    title: Classe é o molde; objeto é a peça
+    claim: FACT
+    sources: [java-tutorial-classes, java-tutorial-constructors, java-tutorial-object-creation]
+    body: |
+      ```java
+      public class Pet {
+          String nome;
+          int idade;
+
+          // Construtor: mesmo nome da classe, sem tipo de retorno
+          Pet(String nome, int idade) {
+              this.nome = nome;
+              this.idade = idade;
+          }
+
+          String apresentar() {
+              return nome + " tem " + idade + " anos";
+          }
+      }
+      ```
+
+      - **Atributos** (`nome`, `idade`): os dados que cada objeto carrega.
+      - **Construtor**: prepara o objeto quando ele é criado.
+      - **Métodos** (`apresentar`): o que o objeto sabe fazer.
+
+      Para criar objetos, use `new`:
+
+      ```java
+      Pet rex = new Pet("Rex", 3);
+      Pet mia = new Pet("Mia", 1);
+      System.out.println(rex.apresentar()); // Rex tem 3 anos
+      ```
+
+  - kind: INTERNALS
+    title: O que new faz e o que é this
+    claim: FACT
+    sources: [java-tutorial-object-creation, java-tutorial-constructors]
+    body: |
+      Em `new Pet("Rex", 3)`:
+
+      1. `new` cria um objeto novo da classe `Pet` na memória.
+      2. O construtor que recebe `(String, int)` é chamado e preenche os atributos.
+      3. A expressão devolve uma **referência** ao objeto, guardada em `rex`.
+
+      Dentro do construtor, `this.nome` é o atributo do objeto sendo criado, e `nome` sozinho é o
+      parâmetro. O `this` desfaz a ambiguidade quando os dois têm o mesmo nome.
+
+      Cada objeto tem **seus próprios** valores: mudar `rex.idade` não muda `mia.idade`.
+
+  - kind: EXPERIMENT
+    title: "Previsão: cada um com o seu"
+    claim: HYPOTHETICAL
+    challenge: cada-um-com-o-seu
+    body: Dois objetos, uma mudança.
+
+  - kind: CHALLENGE
+    title: "Desafio: o construtor que não guardou nada"
+    claim: HYPOTHETICAL
+    challenge: construtor-sem-this
+    body: Um bug clássico de quem está começando com classes.
+
+  - kind: FEEDBACK
+    title: Por que isso resolve o problema dos três arrays
+    claim: INTERPRETATION
+    body: |
+      Com uma classe `Aluno`, um único array `Aluno[]` guarda tudo: cada posição é um aluno com
+      nome, idade e média juntos. Não há mais como desalinhar. E a regra de negócio (calcular a
+      média, decidir a aprovação) pode morar dentro da própria classe, perto dos dados que usa.
+      É isso que o projeto deste nível pede.
+
+  - kind: SUMMARY
+    title: O que levar desta aula
+    claim: INTERPRETATION
+    body: |
+      - Classe = molde com atributos, construtores e métodos; objeto = instância criada com `new`.
+      - Construtor: nome da classe, sem tipo de retorno.
+      - `this.atributo` diferencia o atributo do parâmetro de mesmo nome.
+
+      **Pergunta de recuperação:** o que acontece, passo a passo, em `new Pet("Rex", 3)`?
+
+challenges:
+  - slug: cada-um-com-o-seu
+    format: CODE_OUTPUT
+    difficulty: EASY
+    objective: Entender que cada objeto tem seus próprios atributos.
+    prompt: |
+      Usando a classe `Pet` da aula:
+      ```java
+      Pet rex = new Pet("Rex", 3);
+      Pet mia = new Pet("Mia", 1);
+      rex.idade = 4;
+      System.out.println(mia.idade);
+      ```
+      O que é impresso?
+    criteria: Perceber que alterar um objeto não altera outro.
+    hints:
+      - "`rex` e `mia` foram criados com dois `new` diferentes."
+    options:
+      - { key: a, text: "4", correct: false, explanation: "4 é a nova idade do rex; mia é outro objeto." }
+      - { key: b, text: "1", correct: true, explanation: "Isso: cada objeto tem seus próprios valores." }
+      - { key: c, text: "3", correct: false, explanation: "3 era a idade original do rex, não da mia." }
+      - { key: d, text: "Erro de compilação", correct: false, explanation: "Acessar e alterar atributos assim compila normalmente." }
+    solution: "Imprime 1. Dois `new` criam dois objetos independentes."
+    commonMistakes: "Achar que todos os objetos de uma classe compartilham os mesmos valores."
+
+  - slug: construtor-sem-this
+    format: BUG_HUNT
+    difficulty: MEDIUM
+    objective: Diferenciar atributo e parâmetro com this.
+    prompt: |
+      ```java
+      public class Livro {
+          String titulo;
+
+          Livro(String titulo) {
+              titulo = titulo;
+          }
+      }
+      ```
+      `new Livro("Dom Casmurro").titulo` vale `null`. Por quê?
+    criteria: Perceber que, sem this, a atribuição usa o parâmetro dos dois lados.
+    hints:
+      - Dentro do construtor, a qual `titulo` o nome `titulo` se refere?
+    options:
+      - { key: a, text: "`titulo = titulo` atribui o parâmetro a ele mesmo; faltou `this.titulo = titulo`", correct: true, explanation: "Exato: o parâmetro \"esconde\" o atributo; com this, o valor vai para o objeto." }
+      - { key: b, text: "Construtores não podem receber parâmetros", correct: false, explanation: "Podem, e é assim que o objeto recebe seus dados iniciais." }
+      - { key: c, text: "Faltou `return titulo;` no construtor", correct: false, explanation: "Construtores não têm tipo de retorno e não devolvem valor." }
+      - { key: d, text: "String não pode ser atributo", correct: false, explanation: "Atributos podem ser de qualquer tipo, inclusive String." }
+    solution: "Escreva `this.titulo = titulo;`: o lado esquerdo é o atributo do objeto; o direito, o parâmetro."
+    commonMistakes: "Esquecer o this quando parâmetro e atributo têm o mesmo nome."
+
+quiz:
+  - slug: molde
+    prompt: "Qual é a melhor descrição de uma classe?"
+    explanation: "A classe é o molde que define atributos e métodos; os objetos são criados a partir dela."
+    options:
+      - { key: a, text: "Um molde para criar objetos", correct: true }
+      - { key: b, text: "Um tipo de laço", correct: false }
+      - { key: c, text: "Um array de Strings", correct: false }
+      - { key: d, text: "Um comando para imprimir", correct: false }
+  - slug: construtor-retorno
+    prompt: "Qual é o tipo de retorno de um construtor?"
+    explanation: "Construtores não têm tipo de retorno, nem void."
+    options:
+      - { key: a, text: "void", correct: false }
+      - { key: b, text: "O nome da classe", correct: false }
+      - { key: c, text: "Nenhum", correct: true }
+      - { key: d, text: "Object", correct: false }
+  - slug: new-cria
+    prompt: "Qual palavra cria um objeto novo?"
+    explanation: "`new` cria o objeto e chama o construtor."
+    options:
+      - { key: a, text: "`class`", correct: false }
+      - { key: b, text: "`new`", correct: true }
+      - { key: c, text: "`this`", correct: false }
+      - { key: d, text: "`return`", correct: false }
+  - slug: this-serve
+    prompt: "Para que serve `this.nome` dentro do construtor?"
+    explanation: "Para se referir ao atributo do objeto quando há um parâmetro com o mesmo nome."
+    options:
+      - { key: a, text: "Para criar uma nova classe", correct: false }
+      - { key: b, text: "Para se referir ao atributo do próprio objeto", correct: true }
+      - { key: c, text: "Para imprimir o nome", correct: false }
+      - { key: d, text: "Para apagar o objeto", correct: false }
