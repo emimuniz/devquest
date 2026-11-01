@@ -1,3 +1,4 @@
+import { vi } from 'vitest'
 import type { ReactElement } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
@@ -23,4 +24,22 @@ export function jsonResponse(body: unknown, status = 200) {
     status,
     headers: { 'Content-Type': 'application/json' },
   })
+}
+
+type Handler = (body: unknown) => unknown
+
+/**
+ * Responde às chamadas da API por "MÉTODO /api/caminho". Chamadas sem handler falham com 500,
+ * o que deixa explícito no teste qualquer requisição inesperada.
+ */
+export function mockApi(handlers: Record<string, Handler>) {
+  const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+    const key = `${init?.method ?? 'GET'} ${url}`
+    const handler = handlers[key]
+    if (!handler) return jsonResponse({ detail: `Sem mock para ${key}` }, 500)
+    const result = handler(init?.body ? JSON.parse(String(init.body)) : undefined)
+    return result instanceof Response ? result : jsonResponse(result)
+  })
+  vi.stubGlobal('fetch', fetchMock)
+  return fetchMock
 }

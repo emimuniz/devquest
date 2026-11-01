@@ -84,8 +84,19 @@ function MissionCard({ mission }: { mission: MissionSummary }) {
           {mission.objective}
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="grid gap-3">
         <MissionMeta mission={mission} />
+        {inProgress && mission.currentStep > 0 && mission.stepCount > 0 && (
+          <div className="grid gap-1.5">
+            <span className="text-sm text-muted-foreground">
+              Etapa {mission.currentStep} de {mission.stepCount}
+            </span>
+            <Progress
+              value={(mission.currentStep / mission.stepCount) * 100}
+              aria-label={`Progresso na missão: etapa ${mission.currentStep} de ${mission.stepCount}`}
+            />
+          </div>
+        )}
       </CardContent>
       <CardFooter className="flex-col items-stretch gap-3">
         {start.isError && (

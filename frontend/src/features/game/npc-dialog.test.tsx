@@ -32,19 +32,21 @@ const today: Today = {
   progress: { completedMissions: 0, currentTrack: null },
 }
 
-function renderDialog(interactable: Interactable, onClose = vi.fn()) {
+function renderDialog(interactable: Interactable, onClose = vi.fn(), onStartLesson = vi.fn()) {
   renderAt('/jogo', [
-    { path: '/jogo', element: <NpcDialog interactable={interactable} onClose={onClose} /> },
-    { path: '/missoes/:missionId', element: <p>Página da missão</p> },
+    {
+      path: '/jogo',
+      element: <NpcDialog interactable={interactable} onClose={onClose} onStartLesson={onStartLesson} />,
+    },
   ])
-  return onClose
+  return { onClose, onStartLesson }
 }
 
 describe('NpcDialog', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   it('walks through the lines and closes', async () => {
-    const onClose = renderDialog({ id: 'zeca', kind: 'npc', name: 'Zeca', lines: ['Oi!', 'Tchau!'] })
+    const { onClose } = renderDialog({ id: 'zeca', kind: 'npc', name: 'Zeca', lines: ['Oi!', 'Tchau!'] })
 
     expect(screen.getByRole('dialog', { name: 'Zeca' })).toHaveTextContent('Oi!')
     expect(screen.getByRole('button', { name: 'Continuar' })).toHaveFocus()
@@ -55,26 +57,26 @@ describe('NpcDialog', () => {
   })
 
   it('closes with Escape', async () => {
-    const onClose = renderDialog({ id: 'placa', kind: 'sign', name: 'Placa', lines: ['Em obras.'] })
+    const { onClose } = renderDialog({ id: 'placa', kind: 'sign', name: 'Placa', lines: ['Em obras.'] })
 
     await userEvent.keyboard('{Escape}')
     expect(onClose).toHaveBeenCalled()
   })
 
-  it('has the teacher offer the lesson of the day and start it', async () => {
+  it('has the teacher offer the lesson of the day and open it in the notebook', async () => {
     document.cookie = 'XSRF-TOKEN=t'
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(jsonResponse(today))
       .mockResolvedValue(jsonResponse({ ...today.mission, state: 'IN_PROGRESS' }))
     vi.stubGlobal('fetch', fetchMock)
-    renderDialog(teacher)
+    const { onStartLesson } = renderDialog(teacher)
 
     await userEvent.click(screen.getByRole('button', { name: 'Continuar' }))
     expect(await screen.findByRole('heading', { name: 'A consulta que levava 4 segundos' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Começar aula' }))
 
-    expect(await screen.findByText('Página da missão')).toBeInTheDocument()
+    await vi.waitFor(() => expect(onStartLesson).toHaveBeenCalledWith('m1'))
     expect(fetchMock).toHaveBeenCalledWith('/api/missions/m1/start', expect.objectContaining({ method: 'POST' }))
   })
 

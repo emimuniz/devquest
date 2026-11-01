@@ -45,6 +45,39 @@ export type MissionDetail = {
   sources: Source[]
 }
 
+export type StepKind = 'CURIOSITY' | 'EXPLANATION' | 'INTERNALS' | 'EXPERIMENT' | 'CHALLENGE' | 'FEEDBACK' | 'SUMMARY'
+export type ClaimKind = 'FACT' | 'INTERPRETATION' | 'OPINION' | 'HYPOTHETICAL'
+export type ChallengeStatus = 'OPEN' | 'SOLVED' | 'SOLUTION_REVEALED'
+
+export type Challenge = {
+  id: string
+  format: string
+  difficulty: Difficulty
+  objective: string
+  prompt: string
+  options: { key: string; text: string }[]
+  hintsTotal: number
+  hints: string[]
+  attempts: { option: string; correct: boolean; explanation: string; afterSolution: boolean }[]
+  status: ChallengeStatus
+  resolution: {
+    criteria: string
+    solution: string
+    commonMistakes: string
+    options: { key: string; correct: boolean; explanation: string }[]
+  } | null
+}
+
+export type Step = {
+  position: number
+  kind: StepKind
+  title: string
+  body: string
+  claimKind: ClaimKind
+  sources: { title: string; url: string }[]
+  challenge: Challenge | null
+}
+
 export type Today = {
   displayName: string
   mission: MissionSummary | null
@@ -90,4 +123,21 @@ export const validationLabels: Record<ValidationStatus, string> = {
   VERIFIED: 'Verificada',
   UNVERIFIED: 'Não verificada',
   DISPUTED: 'Contestada',
+}
+
+export const stepKindLabels: Record<StepKind, string> = {
+  CURIOSITY: 'Curiosidade',
+  EXPLANATION: 'Explicação',
+  INTERNALS: 'Por baixo dos panos',
+  EXPERIMENT: 'Experimento',
+  CHALLENGE: 'Desafio',
+  FEEDBACK: 'Alternativas',
+  SUMMARY: 'Resumo',
+}
+
+export const claimLabels: Record<ClaimKind, string> = {
+  FACT: 'Fato documentado',
+  INTERPRETATION: 'Interpretação',
+  OPINION: 'Opinião',
+  HYPOTHETICAL: 'Cenário fictício',
 }

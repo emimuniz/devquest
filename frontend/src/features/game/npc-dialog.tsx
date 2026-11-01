@@ -15,7 +15,14 @@ const secondaryButton = `${buttonClass} bg-[#fff8e1] text-[#2b1d12] hover:bg-[#f
  * Caixa de diálogo do jogo. Fica fora do canvas para ser acessível: foco gerenciado,
  * Esc fecha, botões funcionam por teclado.
  */
-export function NpcDialog({ interactable, onClose }: { interactable: Interactable; onClose: () => void }) {
+type Props = {
+  interactable: Interactable
+  onClose: () => void
+  /** Chamado quando a aula começa: o jogo abre o caderno. */
+  onStartLesson: (missionId: string) => void
+}
+
+export function NpcDialog({ interactable, onClose, onStartLesson }: Props) {
   const [line, setLine] = useState(0)
   const primary = useRef<HTMLButtonElement>(null)
   const atEnd = line >= interactable.lines.length - 1
@@ -46,7 +53,7 @@ export function NpcDialog({ interactable, onClose }: { interactable: Interactabl
       </h2>
       <p aria-live="polite">{interactable.lines[line]}</p>
       {offersLesson ? (
-        <TodayLesson primary={primary} onClose={onClose} />
+        <TodayLesson primary={primary} onClose={onClose} onStartLesson={onStartLesson} />
       ) : (
         <div className="flex justify-end gap-2">
           {atEnd ? (
@@ -72,12 +79,14 @@ export function NpcDialog({ interactable, onClose }: { interactable: Interactabl
 function TodayLesson({
   primary,
   onClose,
+  onStartLesson,
 }: {
   primary: React.RefObject<HTMLButtonElement | null>
   onClose: () => void
+  onStartLesson: (missionId: string) => void
 }) {
   const today = useQuery({ queryKey: ['today'], queryFn: () => api<Today>('/today') })
-  const start = useStartMission()
+  const start = useStartMission((mission) => onStartLesson(mission.id))
 
   useEffect(() => {
     primary.current?.focus()

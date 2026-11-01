@@ -1,27 +1,33 @@
 import { useQuery } from '@tanstack/react-query'
-import { ArrowLeft, Construction } from 'lucide-react'
-import { Link, useParams } from 'react-router'
+import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { Link, useNavigate, useParams } from 'react-router'
 import { ErrorState, LoadingState } from '@/components/query-state'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import { api } from '@/lib/api'
 import type { MissionDetail } from '@/lib/types'
 import { MissionMeta } from './mission-meta'
+import { MissionPlayer } from './player/mission-player'
 import { SourceList } from './source-list'
+import { useStartMission } from './use-start-mission'
 
 export function MissionPage() {
   const { missionId = '' } = useParams()
+  const navigate = useNavigate()
   const detail = useQuery({
     queryKey: ['mission', missionId],
     queryFn: () => api<MissionDetail>(`/missions/${missionId}`),
   })
+  // Já estamos na página: só atualiza o estado (o cache da missão é invalidado).
+  const start = useStartMission(() => {})
 
   if (detail.isPending) return <LoadingState />
   if (detail.isError) return <ErrorState message={detail.error.message} onRetry={() => detail.refetch()} />
 
   const { mission, sources } = detail.data
   return (
-    <article className="grid gap-8">
+    <div className="grid gap-8">
       <Link to="/" className="flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="size-4" aria-hidden /> Voltar para Hoje
       </Link>
@@ -34,16 +40,23 @@ export function MissionPage() {
         <p className="text-muted-foreground">{mission.objective}</p>
         <MissionMeta mission={mission} />
       </header>
-      <Alert>
-        <Construction aria-hidden />
-        <AlertTitle>As etapas desta missão chegam na próxima entrega</AlertTitle>
-        <AlertDescription>
-          O conteúdo já está pronto e revisado; o player com curiosidade, explicação, funcionamento interno,
-          experimento e desafios ainda está em construção. Seu início já foi registrado: em Hoje, esta missão
-          aparece como “Continuar”.
-        </AlertDescription>
-      </Alert>
-      <section aria-labelledby="fontes" className="grid gap-3">
+
+      {mission.state === 'NOT_STARTED' ? (
+        <div className="grid gap-3">
+          {start.isError && (
+            <Alert variant="destructive" role="alert">
+              <AlertDescription>{start.error.message}</AlertDescription>
+            </Alert>
+          )}
+          <Button size="lg" className="h-11 w-fit text-base" onClick={() => start.mutate(mission.id)} disabled={start.isPending}>
+            Começar missão <ArrowRight aria-hidden />
+          </Button>
+        </div>
+      ) : (
+        <MissionPlayer mission={mission} exitLabel="Voltar para Hoje" onExit={() => navigate('/')} />
+      )}
+
+      <section aria-labelledby="fontes" className="grid gap-3 border-t pt-6">
         <h2 id="fontes" className="text-lg font-semibold">
           Fontes
         </h2>
@@ -52,6 +65,6 @@ export function MissionPage() {
         </p>
         <SourceList sources={sources} />
       </section>
-    </article>
+    </div>
   )
 }

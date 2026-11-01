@@ -53,11 +53,12 @@ describe('TodayPage', () => {
   it('offers to continue an interrupted mission', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn().mockResolvedValue(jsonResponse(today({ mission: { ...mission, state: 'IN_PROGRESS' } }))),
+      vi.fn().mockResolvedValue(jsonResponse(today({ mission: { ...mission, state: 'IN_PROGRESS', currentStep: 3 } }))),
     )
     renderToday()
 
     expect(await screen.findByRole('button', { name: /continuar missão/i })).toBeInTheDocument()
+    expect(screen.getByText('Etapa 3 de 8')).toBeInTheDocument()
     expect(screen.getByText('Em andamento')).toBeInTheDocument()
   })
 

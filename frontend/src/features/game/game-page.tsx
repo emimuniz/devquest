@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Compass, LayoutDashboard } from 'lucide-react'
 import { Link } from 'react-router'
 import { GameBridge } from './game-bridge'
 import { GameCanvas } from './game-canvas'
 import { GameErrorBoundary } from './game-error-boundary'
+import { LessonNotebook } from './lesson-notebook'
 import { NpcDialog } from './npc-dialog'
 import type { PlacedInteractable } from './world/map'
 import { SCHOOL_LOCATION } from './world/school'
@@ -14,6 +15,7 @@ export default function GamePage() {
   const bridge = useMemo(() => new GameBridge(), [])
   const [focused, setFocused] = useState<PlacedInteractable>()
   const [talkingTo, setTalkingTo] = useState<PlacedInteractable>()
+  const [lessonId, setLessonId] = useState<string>()
 
   useEffect(() => {
     const offFocus = bridge.focus.on(setFocused)
@@ -25,8 +27,15 @@ export default function GamePage() {
   }, [bridge])
 
   useEffect(() => {
-    bridge.paused.emit(talkingTo !== undefined)
-  }, [bridge, talkingTo])
+    bridge.paused.emit(talkingTo !== undefined || lessonId !== undefined)
+  }, [bridge, talkingTo, lessonId])
+
+  const closeDialog = useCallback(() => setTalkingTo(undefined), [])
+  const closeLesson = useCallback(() => setLessonId(undefined), [])
+  const startLesson = useCallback((missionId: string) => {
+    setTalkingTo(undefined)
+    setLessonId(missionId)
+  }, [])
 
   const hint = focused
     ? `Aperte E para ${focused.kind === 'npc' ? 'falar com' : 'ler a placa:'} ${focused.name}`
@@ -59,7 +68,7 @@ export default function GamePage() {
         <GameErrorBoundary>
           <GameCanvas bridge={bridge} />
         </GameErrorBoundary>
-        {!talkingTo && (
+        {!talkingTo && !lessonId && (
           <p
             aria-live="polite"
             className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 rounded-md bg-[#2b1d12]/85 px-3 py-1.5 text-sm text-[#fff8e1]"
@@ -67,7 +76,10 @@ export default function GamePage() {
             {hint}
           </p>
         )}
-        {talkingTo && <NpcDialog key={talkingTo.id} interactable={talkingTo} onClose={() => setTalkingTo(undefined)} />}
+        {talkingTo && (
+          <NpcDialog key={talkingTo.id} interactable={talkingTo} onClose={closeDialog} onStartLesson={startLesson} />
+        )}
+        {lessonId && <LessonNotebook missionId={lessonId} onClose={closeLesson} />}
       </main>
     </div>
   )

@@ -6,13 +6,13 @@
 - [x] **1.1** Monorepo, Docker Compose, CI
 - [x] **1.2** Cadastro, login, logout, perfil e preferências; testes de auth e isolamento
 - [x] **1.3** Tela "Hoje" com missão real do banco, começar/continuar, estados de carregamento/erro/vazio
+- [x] **2.2/2.3 (frontend)** Player das etapas (Markdown, natureza do conteúdo, fontes por etapa), desafios com feedback, dicas, "não sei" e resumo de conclusão; aberto como caderno no jogo e na página da missão; "Hoje" mostra a etapa atual
 - [x] **Protótipo do modo jogo** — Escola Técnica explorável (Phaser 4), personagens com diálogos, Profª Helena oferece a aula do dia (ADR 0005)
 - [x] **2.2/2.3 (backend)** Etapas, desafios com feedback por alternativa, dicas progressivas, "não sei" com solução comentada, bloqueio de avanço sem resolver, conclusão de missão
 - [x] **2.1** Fontes, etapas e desafios no banco; importador validado de YAML; 3 missões completas de Bancos de dados com fontes da documentação do PostgreSQL 18; fontes exibidas na missão
 
 ## Próximas entregas
 
-- [ ] **2.2/2.3 (frontend)** Player das etapas com Markdown, desafios, dicas e "não sei", aberto pela aula no jogo e pelo modo painel
 - [ ] **2.4** Evidências de domínio e revisão espaçada configurável, com motivo visível; recomendação considerando pré-requisitos e revisões
 - [ ] **Fase 3** Professor de IA (ver ADR 0004)
 - [ ] **Modo jogo, próximos passos** — sala de aula como cena própria, caderno de revisões, mapa do Estágio (Ato 2), estado dos prédios refletindo domínio, arte definitiva (pacote CC0 baixado manualmente ou arte própria)

@@ -15,7 +15,7 @@ const detail: MissionDetail = {
     estimatedMinutes: 20,
     difficulty: 'EASY',
     stepCount: 8,
-    state: 'IN_PROGRESS',
+    state: 'NOT_STARTED',
     currentStep: 0,
   },
   sources: [
@@ -45,5 +45,6 @@ describe('MissionPage', () => {
     expect(screen.getByText('· consultada em 01/11/2026')).toBeInTheDocument()
     expect(screen.getByText(/Verificada/)).toBeInTheDocument()
     expect(screen.getByText('8 etapas')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Começar missão/ })).toBeInTheDocument()
   })
 })

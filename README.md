@@ -4,11 +4,11 @@ Plataforma gamificada para estudar engenharia de software em missões curtas, co
 professor de IA e estudo em dupla.
 
 > **Modo jogo (protótipo):** em `/jogo` (link "Escola"), explore a Escola Técnica e fale com a
-> Profª Helena para começar a aula do dia. Setas/WASD para andar, E ou Espaço para interagir.
+> Profª Helena para começar a aula do dia: ela abre num caderno sobre o jogo. Setas/WASD para andar, E ou Espaço para interagir.
 >
-> **Estado atual:** Fase 1 e entrega 2.1 concluídas: cadastro, login, perfil, tela "Hoje", início de missão,
-> 3 missões completas de Bancos de dados com fontes verificadas. O player das etapas e a resposta aos desafios
-> chegam nas entregas 2.2 e 2.3. Veja [docs/backlog.md](docs/backlog.md).
+> **Estado atual:** Fases 1 e 2 (até a 2.3) concluídas: cadastro, perfil, tela "Hoje", 3 missões completas de
+> Bancos de dados com fontes verificadas, player de etapas, desafios com dicas e "não sei". A revisão espaçada
+> (2.4) é a próxima entrega. Veja [docs/backlog.md](docs/backlog.md).
 
 ## Stack
 
