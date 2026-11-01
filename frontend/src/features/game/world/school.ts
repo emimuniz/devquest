@@ -53,7 +53,7 @@ export const SCHOOL_MARKERS: Record<string, Marker> = {
       look: { hair: '#9a9a9a', shirt: '#7a5230', pants: '#3d4a5c', skin: '#e0b48c' },
       lines: [
         'Chegou agora? Ande com as setas ou WASD. Para conversar, chegue perto e aperte E.',
-        'Se um dia quiser estudar sem passear pelo pátio, o modo painel fica no topo da tela. O progresso é o mesmo.',
+        'Com pressa? O botão "Aula de hoje", lá em cima, abre seu caderno direto. Sua ficha de aluno também fica por lá.',
       ],
     },
   },

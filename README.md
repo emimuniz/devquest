@@ -3,8 +3,9 @@
 Plataforma gamificada para estudar engenharia de software em missões curtas, com revisão espaçada,
 professor de IA e estudo em dupla.
 
-> **Modo jogo (protótipo):** em `/jogo` (link "Escola"), explore a Escola Técnica e fale com a
-> Profª Helena para começar a aula do dia: ela abre num caderno sobre o jogo. Setas/WASD para andar, E ou Espaço para interagir.
+> **A plataforma é uma escola explorável.** Depois de entrar, você está na Escola Técnica: fale com a Profª Helena
+> (ou use o botão "Aula de hoje") para abrir a aula num caderno. Setas/WASD para andar, E ou Espaço para interagir;
+> no celular, direcional e balão na tela. Ficha do aluno e sair ficam na barra superior.
 >
 > **Estado atual:** Fases 1 e 2 (até a 2.3) concluídas: cadastro, perfil, tela "Hoje", 3 missões completas de
 > Bancos de dados com fontes verificadas, player de etapas, desafios com dicas e "não sei". A revisão espaçada
@@ -17,7 +18,7 @@ professor de IA e estudo em dupla.
 | Backend | Java 25, Spring Boot 4.1 (Web MVC, Security, Data JPA, Validation), Flyway |
 | Banco | PostgreSQL 18 |
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui (Radix), TanStack Query, React Router |
-| Modo jogo | Phaser 4 (carregado só na rota `/jogo`) |
+| Jogo | Phaser 4 (carregado depois do login, fora das telas de entrada) |
 | Testes | JUnit 5 + Testcontainers (Postgres real), Vitest + Testing Library |
 | Infra | Docker Compose, GitHub Actions |
 
@@ -32,7 +33,7 @@ cp .env.example .env        # ajuste a senha do banco
 docker compose up -d --build
 ```
 
-Acesse http://localhost:3000, crie uma conta e você verá sua primeira missão.
+Acesse http://localhost:3000, crie uma conta e você chega à escola.
 
 ### Desenvolvimento (com hot reload)
 
@@ -59,7 +60,7 @@ cd frontend && npm test && npm run lint && npm run build
 ```
 backend/   monólito modular: identity, catalog, learning, content, today, shared
            src/main/resources/content/  trilhas, fontes e missões em YAML
-frontend/  SPA: app/ (layout), features/<área>/, components/ui (shadcn), lib/ (api, tipos)
+frontend/  SPA: features/game (escola), features/missions (caderno da aula), components/ui (shadcn), lib/
 docs/      arquitetura, decisões (ADRs), segurança e backlog
 ```
 

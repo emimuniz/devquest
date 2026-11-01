@@ -5,7 +5,8 @@ import { createCharacterCanvas, createTilesetCanvas, TILE_SIZE } from './texture
 
 const PLAYER_LOOK: CharacterLook = { hair: '#2c1b10', shirt: '#e67e22', pants: '#2c3e50', skin: '#d8a47f' }
 const SPEED = 80
-const ZOOM = 3
+/** Telas estreitas (celular) usam zoom menor para mostrar mais do mapa. */
+const zoomFor = (width: number) => (width < 640 ? 2 : 3)
 
 type MovementKeys = Record<'W' | 'A' | 'S' | 'D', Phaser.Input.Keyboard.Key>
 
@@ -49,7 +50,7 @@ export class SchoolScene extends Phaser.Scene {
     const width = this.world.width * TILE_SIZE
     const height = this.world.height * TILE_SIZE
     this.physics.world.setBounds(0, 0, width, height)
-    this.cameras.main.setBounds(0, 0, width, height).setZoom(ZOOM).startFollow(this.player, true)
+    this.cameras.main.setBounds(0, 0, width, height).setZoom(zoomFor(this.scale.width)).startFollow(this.player, true)
     this.cameras.main.setRoundPixels(true)
 
     this.prompt = this.add
@@ -86,7 +87,11 @@ export class SchoolScene extends Phaser.Scene {
 
     // A cena pode acabar parando (SHUTDOWN) ou com o jogo inteiro destruído (DESTROY), por exemplo
     // quando o React desmonta o componente.
-    const unsubscribe = this.bridge.paused.on((paused) => this.setPaused(paused))
+    const subscriptions = [
+      this.bridge.paused.on((paused) => this.setPaused(paused)),
+      this.bridge.action.on(() => this.interact()),
+    ]
+    const unsubscribe = () => subscriptions.forEach((off) => off())
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, unsubscribe)
     this.events.once(Phaser.Scenes.Events.DESTROY, unsubscribe)
   }
@@ -98,7 +103,11 @@ export class SchoolScene extends Phaser.Scene {
     const right = this.cursors.right.isDown || this.keys.D.isDown
     const up = this.cursors.up.isDown || this.keys.W.isDown
     const down = this.cursors.down.isDown || this.keys.S.isDown
-    const direction = new Phaser.Math.Vector2(Number(right) - Number(left), Number(down) - Number(up))
+    const { stick } = this.bridge
+    const direction = new Phaser.Math.Vector2(
+      Number(right) - Number(left) || stick.x,
+      Number(down) - Number(up) || stick.y,
+    )
     direction.normalize().scale(SPEED)
     this.player.setVelocity(direction.x, direction.y)
 

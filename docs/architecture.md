@@ -53,9 +53,9 @@ Planejado (próximas entregas):
 
 ## Fluxos principais
 
-1. Cadastro → sessão criada → "Hoje" com a primeira missão recomendada.
-2. "Hoje" → **Começar missão** → `user_mission` IN_PROGRESS → em "Hoje" vira **Continuar missão**.
-3. (2.2+) Player de 7 etapas → desafio → feedback → resumo → evidência e revisão agendada.
+1. Cadastro → sessão criada → a pessoa chega à Escola Técnica (jogo).
+2. Profª Helena (ou o botão "Aula de hoje") → **Começar aula** → `user_mission` IN_PROGRESS → caderno da aula.
+3. Caderno: etapas → desafios com dicas e "não sei" → conclusão → próxima aula recomendada. (2.4: revisão agendada.)
 4. (Fase 4) Convite → dupla → duelo com respostas ocultas até ambos enviarem.
 
 ## Recomendação da missão do dia (versão atual)

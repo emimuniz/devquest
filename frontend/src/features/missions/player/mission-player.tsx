@@ -19,7 +19,7 @@ type Props = {
 }
 
 /**
- * Player das etapas da missão. Usado na página da missão (modo painel) e no caderno do jogo.
+ * Player das etapas da missão, aberto como caderno sobre a escola.
  */
 export function MissionPlayer({ mission, exitLabel, onExit }: Props) {
   const steps = useSteps(mission.id)

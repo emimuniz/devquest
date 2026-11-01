@@ -6,7 +6,7 @@ import { mockApi, renderAt } from '@/test/render'
 import { MissionPlayer } from './mission-player'
 
 function renderPlayer(onExit = vi.fn(), mission = missionFixture) {
-  renderAt('/', [{ path: '/', element: <MissionPlayer mission={mission} exitLabel="Voltar para Hoje" onExit={onExit} /> }])
+  renderAt('/', [{ path: '/', element: <MissionPlayer mission={mission} exitLabel="Voltar para a escola" onExit={onExit} /> }])
   return onExit
 }
 
@@ -56,7 +56,7 @@ describe('MissionPlayer', () => {
     expect(await screen.findByRole('heading', { name: 'Missão concluída!' })).toBeInTheDocument()
     expect(screen.getByText(/1 de 1 desafios resolvidos por você \(1 de primeira, sem dica\)/)).toBeInTheDocument()
     expect(fetchMock).toHaveBeenCalledWith('/api/missions/m1/complete', expect.objectContaining({ method: 'POST' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Voltar para Hoje' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Voltar para a escola' }))
     expect(onExit).toHaveBeenCalled()
   })
 })

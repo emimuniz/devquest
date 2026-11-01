@@ -19,10 +19,15 @@ class Channel<T> {
 
 /**
  * Comunicação entre a cena do Phaser e a interface em React. O jogo avisa o que está ao
- * alcance e quando o jogador interage; o React pausa o jogo enquanto um diálogo está aberto.
+ * alcance e quando o jogador interage; o React pausa o jogo enquanto um diálogo está aberto e
+ * repassa os controles de toque.
  */
 export class GameBridge {
   readonly focus = new Channel<PlacedInteractable | undefined>()
   readonly interact = new Channel<PlacedInteractable>()
   readonly paused = new Channel<boolean>()
+  /** Botão de ação dos controles de toque (equivale a apertar E). */
+  readonly action = new Channel<void>()
+  /** Direção do direcional de toque, de -1 a 1 em cada eixo; lida a cada quadro pela cena. */
+  readonly stick = { x: 0, y: 0 }
 }
