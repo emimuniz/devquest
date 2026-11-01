@@ -215,7 +215,11 @@ public class ContentImporter {
 		for (ChallengeDoc challenge : mission.challenges()) {
 			challengeIds.put(challenge.slug(), upsertChallenge(missionId, challenge));
 		}
-		jdbc.sql("delete from challenge where mission_id = :id and not (slug = any(:slugs))")
+		// Desafios removidos do YAML só são apagados se ninguém respondeu; senão ficam sem etapa, preservando o histórico.
+		jdbc.sql("""
+				delete from challenge c where c.mission_id = :id and not (c.slug = any(:slugs))
+				  and not exists (select 1 from challenge_attempt a where a.challenge_id = c.id)
+				""")
 			.param("id", missionId)
 			.param("slugs", challengeIds.keySet().toArray(String[]::new))
 			.update();

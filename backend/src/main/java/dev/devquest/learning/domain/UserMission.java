@@ -68,6 +68,18 @@ public class UserMission {
 		this.status = UserMissionStatus.IN_PROGRESS;
 	}
 
+	public void moveTo(int step) {
+		this.currentStep = step;
+	}
+
+	public void complete(int lastStep) {
+		if (status != UserMissionStatus.COMPLETED) {
+			status = UserMissionStatus.COMPLETED;
+			completedAt = Instant.now();
+		}
+		currentStep = lastStep;
+	}
+
 	public Mission getMission() {
 		return mission;
 	}

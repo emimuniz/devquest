@@ -1,5 +1,6 @@
 package dev.devquest.learning.application;
 
+import java.util.List;
 import java.util.UUID;
 
 import dev.devquest.catalog.domain.ContentStatus;
@@ -7,7 +8,10 @@ import dev.devquest.catalog.application.SourceQueries;
 import dev.devquest.learning.domain.Mission;
 import dev.devquest.learning.domain.UserMission;
 import dev.devquest.learning.infrastructure.MissionRepository;
+import dev.devquest.learning.infrastructure.MissionStepQueries;
 import dev.devquest.learning.infrastructure.UserMissionRepository;
+import dev.devquest.shared.error.ConflictException;
+import dev.devquest.shared.error.InvalidInputException;
 import dev.devquest.shared.error.NotFoundException;
 
 import org.springframework.stereotype.Service;
@@ -22,10 +26,65 @@ public class MissionService {
 
 	private final SourceQueries sources;
 
-	MissionService(MissionRepository missions, UserMissionRepository userMissions, SourceQueries sources) {
+	private final MissionStepQueries steps;
+
+	private final ChallengeService challenges;
+
+	MissionService(MissionRepository missions, UserMissionRepository userMissions, SourceQueries sources,
+			MissionStepQueries steps, ChallengeService challenges) {
 		this.missions = missions;
 		this.userMissions = userMissions;
 		this.sources = sources;
+		this.steps = steps;
+		this.challenges = challenges;
+	}
+
+	@Transactional(readOnly = true)
+	public List<StepView> steps(UUID userId, UUID missionId) {
+		findPublished(missionId);
+		return steps.steps(missionId)
+			.stream()
+			.map(step -> new StepView(step.position(), step.kind(), step.title(), step.body(), step.claimKind(),
+					steps.sources(step.id()),
+					step.challengeId() == null ? null : challenges.view(userId, step.challengeId())))
+			.toList();
+	}
+
+	/**
+	 * Registra a etapa em que o usuário está. Voltar é sempre permitido; avançar além de um desafio
+	 * exige tê-lo resolvido (acertando ou pedindo a solução).
+	 */
+	@Transactional
+	public MissionSummary moveTo(UUID userId, UUID missionId, int step) {
+		Mission mission = findPublished(missionId);
+		UserMission progress = started(userId, missionId);
+		if (step < 1 || step > mission.getStepCount()) {
+			throw new InvalidInputException("step", "Etapa inexistente.");
+		}
+		requireChallengesResolvedBefore(userId, missionId, step);
+		progress.moveTo(step);
+		return MissionSummary.of(mission, progress);
+	}
+
+	@Transactional
+	public MissionSummary complete(UUID userId, UUID missionId) {
+		Mission mission = findPublished(missionId);
+		UserMission progress = started(userId, missionId);
+		requireChallengesResolvedBefore(userId, missionId, mission.getStepCount() + 1);
+		progress.complete(mission.getStepCount());
+		return MissionSummary.of(mission, progress);
+	}
+
+	private UserMission started(UUID userId, UUID missionId) {
+		return userMissions.findByUserIdAndMission_Id(userId, missionId)
+			.orElseThrow(() -> new ConflictException("Comece a missão antes de avançar nas etapas."));
+	}
+
+	private void requireChallengesResolvedBefore(UUID userId, UUID missionId, int step) {
+		steps.firstUnresolvedChallengeStep(userId, missionId, step).ifPresent(position -> {
+			throw new ConflictException("Responda o desafio da etapa " + position
+					+ " antes de seguir. Se não souber, peça uma dica ou veja a solução comentada.");
+		});
 	}
 
 	@Transactional(readOnly = true)
