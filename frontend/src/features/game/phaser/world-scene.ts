@@ -3,11 +3,13 @@ import type { GameBridge } from '../game-bridge'
 import {
   findNearby,
   parseWorld,
-  portalAt,
+  portalEntered,
+  portalNearby,
   SOLID_TILES,
   TILE,
   type CharacterLook,
   type PlacedInteractable,
+  type Portal,
   type TileId,
   type WorldDefinition,
   type WorldMap,
@@ -49,7 +51,14 @@ export class WorldScene extends Phaser.Scene {
   private facing: Facing = 'down'
   private isPaused = false
   private leaving = false
+  /**
+   * Portas só funcionam depois que o jogador se afasta delas uma vez desde que chegou; sem isso,
+   * quem chega por uma porta e nasce ao lado dela seria mandado de volta na hora.
+   */
+  private doorsArmed = false
   private spawnId: string
+  /** Portas aparecem para a interface como interagíveis ("aperte E para entrar"). */
+  private readonly doors = new Map<Portal, PlacedInteractable>()
   private readonly defaultSpawn: string
 
   constructor(definition: WorldDefinition, bridge: GameBridge) {
@@ -57,12 +66,16 @@ export class WorldScene extends Phaser.Scene {
     this.world = parseWorld(definition)
     this.defaultSpawn = definition.defaultSpawn
     this.spawnId = definition.defaultSpawn
+    for (const portal of this.world.portals) {
+      this.doors.set(portal, { id: `porta-${portal.x}-${portal.y}`, kind: 'door', name: portal.label, lines: [], x: portal.x, y: portal.y })
+    }
     this.bridge = bridge
   }
 
   init(data: { spawn?: string }) {
     this.spawnId = data?.spawn ?? this.defaultSpawn
     this.leaving = false
+    this.doorsArmed = false
     this.focused = undefined
   }
 
@@ -151,25 +164,23 @@ export class WorldScene extends Phaser.Scene {
     this.animatePlayer(direction)
 
     const tile = { x: this.player.x / TILE_SIZE - 0.5, y: (this.player.y - 3) / TILE_SIZE - 0.5 }
-    const portal = portalAt(this.world, tile)
-    if (portal) {
-      this.leaving = true
-      this.player.setVelocity(0, 0)
-      this.cameras.main.fadeOut(250)
-      this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () =>
-        this.scene.start(portal.to, { spawn: portal.spawn }),
-      )
+    const entered = portalEntered(this.world, tile)
+    if (!entered) {
+      this.doorsArmed = true
+    } else if (this.doorsArmed) {
+      this.enter(entered)
       return
     }
 
-    const nearby = findNearby(this.world, tile)
+    const door = portalNearby(this.world, tile)
+    const nearby = findNearby(this.world, tile) ?? (door && this.doors.get(door))
     if (nearby !== this.focused) {
       this.focused = nearby
       this.bridge.focus.emit(nearby)
     }
     if (nearby) {
       const [x, y] = feet(nearby)
-      const height = nearby.kind === 'npc' ? CHARACTER_HEIGHT : 20
+      const height = nearby.kind === 'npc' ? CHARACTER_HEIGHT : nearby.kind === 'door' ? 24 : 20
       this.prompt.setPosition(x, y - height - 2).setVisible(true)
     } else {
       this.prompt.setVisible(false)
@@ -188,9 +199,24 @@ export class WorldScene extends Phaser.Scene {
   }
 
   private interact() {
-    if (!this.isPaused && !this.leaving && this.focused) {
-      this.bridge.interact.emit(this.focused)
+    if (this.isPaused || this.leaving || !this.focused) return
+    if (this.focused.kind === 'door') {
+      const portal = [...this.doors].find(([, door]) => door === this.focused)?.[0]
+      if (portal) this.enter(portal)
+      return
     }
+    this.bridge.interact.emit(this.focused)
+  }
+
+  private enter(portal: Portal) {
+    this.leaving = true
+    this.player.setVelocity(0, 0)
+    this.prompt.setVisible(false)
+    this.bridge.focus.emit(undefined)
+    this.cameras.main.fadeOut(250)
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () =>
+      this.scene.start(portal.to, { spawn: portal.spawn }),
+    )
   }
 
   /**

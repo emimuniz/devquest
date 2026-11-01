@@ -48,8 +48,9 @@ export default function GamePage() {
   }, [])
 
   const action = touch ? 'toque no balão' : 'aperte E'
+  const verb = { npc: 'falar com', sign: 'ler a placa:', door: 'entrar em' }
   const hint = focused
-    ? `Para ${focused.kind === 'npc' ? 'falar com' : 'ler a placa:'} ${focused.name}, ${action}`
+    ? `Para ${verb[focused.kind]} ${focused.name}, ${action}`
     : touch
       ? 'Use o direcional para andar'
       : 'Setas ou WASD para andar'

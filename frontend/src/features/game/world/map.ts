@@ -63,7 +63,7 @@ export type CharacterLook = { hair: string; shirt: string; pants: string; skin: 
 
 export type Interactable = {
   id: string
-  kind: 'npc' | 'sign'
+  kind: 'npc' | 'sign' | 'door'
   name: string
   /** Falas mostradas em sequência. */
   lines: string[]
@@ -76,7 +76,7 @@ export type BuildingStyle = 'school' | 'lab'
 
 export type Marker =
   | { type: 'spawn'; ground: TileId; id: string }
-  | { type: 'portal'; ground: TileId; to: WorldId; spawn: string }
+  | { type: 'portal'; ground: TileId; to: WorldId; spawn: string; label: string }
   | { type: 'interactable'; ground: TileId; interactable: Interactable }
 
 export type WorldDefinition = {
@@ -92,7 +92,7 @@ export type WorldDefinition = {
 
 export type Point = { x: number; y: number }
 export type PlacedInteractable = Interactable & Point
-export type Portal = Point & { to: WorldId; spawn: string }
+export type Portal = Point & { to: WorldId; spawn: string; label: string }
 export type Building = { style: BuildingStyle; name: string; x: number; y: number; width: number; height: number; doors: Point[] }
 
 export type WorldMap = {
@@ -129,7 +129,7 @@ export function parseWorld(definition: WorldDefinition): WorldMap {
         return marker.ground
       }
       if (marker?.type === 'portal') {
-        portals.push({ x, y, to: marker.to, spawn: marker.spawn })
+        portals.push({ x, y, to: marker.to, spawn: marker.spawn, label: marker.label })
         return marker.ground
       }
       if (marker?.type === 'interactable') {
@@ -219,9 +219,15 @@ export function findNearby(world: WorldMap, player: Point, reach = 1.6): PlacedI
   return best
 }
 
-/** Porta sob o jogador (posição arredondada para a casa mais próxima). */
-export function portalAt(world: WorldMap, player: Point): Portal | undefined {
-  const x = Math.round(player.x)
-  const y = Math.round(player.y)
-  return world.portals.find((p) => p.x === x && p.y === y)
+/**
+ * Porta em que o jogador está entrando. Tolerante: basta chegar perto do vão, sem precisar
+ * estar alinhado ao pixel (a fachada em volta impede chegar ao centro exato).
+ */
+export function portalEntered(world: WorldMap, player: Point, tolerance = 0.75): Portal | undefined {
+  return world.portals.find((p) => Math.abs(p.x - player.x) <= tolerance && Math.abs(p.y - player.y) <= tolerance)
+}
+
+/** Porta ao alcance para entrar com E. */
+export function portalNearby(world: WorldMap, player: Point, reach = 1.6): Portal | undefined {
+  return world.portals.find((p) => Math.hypot(p.x - player.x, p.y - player.y) <= reach)
 }

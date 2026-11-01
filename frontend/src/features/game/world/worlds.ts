@@ -48,7 +48,7 @@ const PATIO: WorldDefinition = {
   markers: {
     '@': { type: 'spawn', ground: TILE.PATH, id: 'inicio' },
     a: { type: 'spawn', ground: TILE.PATH, id: 'porta-sala' },
-    D: { type: 'portal', ground: TILE.PATH, to: 'sala-bancos', spawn: 'entrada' },
+    D: { type: 'portal', ground: TILE.PATH, to: 'sala-bancos', spawn: 'entrada', label: 'Sala de Bancos de Dados' },
     '2': {
       type: 'interactable',
       ground: TILE.GRASS,
@@ -121,7 +121,7 @@ const SALA_BANCOS: WorldDefinition = {
   ],
   markers: {
     e: { type: 'spawn', ground: TILE.FLOOR, id: 'entrada' },
-    E: { type: 'portal', ground: TILE.FLOOR, to: 'patio', spawn: 'porta-sala' },
+    E: { type: 'portal', ground: TILE.FLOOR, to: 'patio', spawn: 'porta-sala', label: 'Pátio' },
     '1': { type: 'interactable', ground: TILE.FLOOR, interactable: HELENA },
   },
 }

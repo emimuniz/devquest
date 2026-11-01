@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findNearby, isWalkable, parseWorld, portalAt, TILE, type Point, type WorldMap } from './map'
+import { findNearby, isWalkable, parseWorld, portalEntered, portalNearby, TILE, type Point, type WorldMap } from './map'
 import { WORLDS, START_WORLD } from './worlds'
 
 /** Casas alcançáveis andando a partir de um ponto. */
@@ -95,7 +95,7 @@ describe('parseWorld', () => {
   })
 })
 
-describe('findNearby and portalAt', () => {
+describe('findNearby and doors', () => {
   const world = parseWorld({
     id: 'patio',
     location: 'Teste',
@@ -103,7 +103,7 @@ describe('findNearby and portalAt', () => {
     rows: ['.1...@..D2'],
     markers: {
       '@': { type: 'spawn', ground: TILE.GRASS, id: 'inicio' },
-      D: { type: 'portal', ground: TILE.PATH, to: 'sala-bancos', spawn: 'entrada' },
+      D: { type: 'portal', ground: TILE.PATH, to: 'sala-bancos', spawn: 'entrada', label: 'Sala' },
       '1': { type: 'interactable', ground: TILE.GRASS, interactable: { id: 'a', kind: 'npc', name: 'A', lines: [] } },
       '2': { type: 'interactable', ground: TILE.GRASS, interactable: { id: 'b', kind: 'npc', name: 'B', lines: [] } },
     },
@@ -118,8 +118,14 @@ describe('findNearby and portalAt', () => {
     expect(findNearby(world, { x: 8.5, y: 0 })?.id).toBe('b')
   })
 
-  it('detects the door under the player', () => {
-    expect(portalAt(world, { x: 7.8, y: 0.1 })?.to).toBe('sala-bancos')
-    expect(portalAt(world, { x: 6.4, y: 0 })).toBeUndefined()
+  it('enters a door even when the player is not pixel-aligned with it', () => {
+    expect(portalEntered(world, { x: 7.7, y: 0.6 })?.to).toBe('sala-bancos')
+    expect(portalEntered(world, { x: 8.3, y: -0.5 })?.to).toBe('sala-bancos')
+    expect(portalEntered(world, { x: 6.9, y: 0 })).toBeUndefined()
+  })
+
+  it('offers a nearby door to enter with E', () => {
+    expect(portalNearby(world, { x: 6.6, y: 0 })?.label).toBe('Sala')
+    expect(portalNearby(world, { x: 5, y: 0 })).toBeUndefined()
   })
 })
