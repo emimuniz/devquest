@@ -1,4 +1,5 @@
 slug: lendo-o-plano
+level: nivel-2-bancos-de-dados
 concept: planos-de-execucao
 title: Lendo o plano de execução
 objective: Interpretar a saída do EXPLAIN ANALYZE para identificar Seq Scan, Index Scan e estimativas de linhas erradas.
@@ -273,3 +274,37 @@ challenges:
     commonMistakes: |
       - Ler o `actual time` de um nó com `loops > 1` como tempo total.
       - Criar índices novos antes de verificar se as estimativas estão corretas.
+
+quiz:
+  - slug: unidade-custo
+    prompt: "Em que unidade está o `cost` mostrado pelo EXPLAIN?"
+    explanation: "Em unidades arbitrárias, tradicionalmente leituras de página de disco. Não são milissegundos."
+    options:
+      - { key: a, text: "Milissegundos", correct: false }
+      - { key: b, text: "Unidades arbitrárias", correct: true }
+      - { key: c, text: "Linhas", correct: false }
+      - { key: d, text: "Bytes", correct: false }
+  - slug: analyze-executa
+    prompt: "Por que tomar cuidado com `EXPLAIN ANALYZE` num `DELETE`?"
+    explanation: "Ele executa a instrução de verdade. Para só medir, use `BEGIN; EXPLAIN ANALYZE ...; ROLLBACK;`."
+    options:
+      - { key: a, text: "Porque ele apaga o índice", correct: false }
+      - { key: b, text: "Porque ele executa o DELETE de verdade", correct: true }
+      - { key: c, text: "Porque não funciona com DELETE", correct: false }
+      - { key: d, text: "Não há motivo", correct: false }
+  - slug: rows-estimado
+    prompt: "O que é mais importante verificar primeiro num plano?"
+    explanation: "Se as linhas estimadas estão próximas das reais; grandes divergências costumam explicar planos ruins."
+    options:
+      - { key: a, text: "Se as linhas estimadas estão perto das reais", correct: true }
+      - { key: b, text: "Se o custo é menor que 100", correct: false }
+      - { key: c, text: "Se aparece Index Scan", correct: false }
+      - { key: d, text: "O valor de width", correct: false }
+  - slug: estatisticas
+    prompt: "Qual comando atualiza as estatísticas usadas pelo planner?"
+    explanation: "`ANALYZE` coleta a distribuição dos valores usada para estimar linhas."
+    options:
+      - { key: a, text: "`ANALYZE`", correct: true }
+      - { key: b, text: "`EXPLAIN`", correct: false }
+      - { key: c, text: "`REINDEX`", correct: false }
+      - { key: d, text: "`COMMIT`", correct: false }

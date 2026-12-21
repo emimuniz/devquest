@@ -13,7 +13,8 @@ import { languageLabels, levelLabels, type Me, type ProgrammingLanguage, type Te
 
 type ProfileBody = Pick<Me, 'displayName' | 'technicalLevel' | 'preferredLanguage' | 'dailyMinutes' | 'goals'>
 
-export function ProfilePage() {
+/** Ficha do aluno: preferências que calibram as aulas. */
+export function ProfileForm() {
   const me = useMe()
   const queryClient = useQueryClient()
   const [saved, setSaved] = useState(false)
@@ -48,10 +49,7 @@ export function ProfilePage() {
 
   return (
     <div className="grid gap-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Seu perfil</h1>
-        <p className="text-muted-foreground">{user.email}</p>
-      </header>
+      <p className="text-muted-foreground">{user.email}</p>
       <form onSubmit={submit} className="grid max-w-md gap-4" noValidate>
         <FormField id="displayName" label="Nome de exibição" error={fieldErrors.displayName}>
           <Input defaultValue={user.displayName} required {...describedFieldProps('displayName', fieldErrors.displayName)} />

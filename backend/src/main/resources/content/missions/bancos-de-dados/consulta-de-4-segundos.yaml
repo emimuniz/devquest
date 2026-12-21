@@ -1,4 +1,5 @@
 slug: consulta-de-4-segundos
+level: nivel-2-bancos-de-dados
 concept: indices-btree
 title: A consulta que levava 4 segundos
 objective: Explicar por que um índice B-tree acelera buscas por igualdade e intervalo, e reconhecer quando ele não ajuda.
@@ -340,3 +341,37 @@ challenges:
     commonMistakes: |
       - Pensar só no ganho de leitura e esquecer o custo de escrita.
       - Criar índices "por garantia" e nunca verificar se são usados.
+
+quiz:
+  - slug: o-que-e-indice
+    prompt: "O que um índice B-tree guarda?"
+    explanation: "Os valores da coluna em ordem, cada um apontando para a linha correspondente na tabela."
+    options:
+      - { key: a, text: "Os valores da coluna em ordem, apontando para as linhas", correct: true }
+      - { key: b, text: "Uma cópia completa da tabela", correct: false }
+      - { key: c, text: "Só as linhas mais acessadas", correct: false }
+      - { key: d, text: "O plano de execução das consultas", correct: false }
+  - slug: indice-padrao
+    prompt: "Qual tipo de índice o `CREATE INDEX` cria por padrão no PostgreSQL?"
+    explanation: "B-tree é o tipo padrão e atende aos casos mais comuns."
+    options:
+      - { key: a, text: "Hash", correct: false }
+      - { key: b, text: "B-tree", correct: true }
+      - { key: c, text: "GIN", correct: false }
+      - { key: d, text: "BRIN", correct: false }
+  - slug: like-prefixo
+    prompt: "Qual padrão de `LIKE` pode usar um índice B-tree (com o locale ou a classe de operadores adequados)?"
+    explanation: "Só padrões ancorados no início, como `'abc%'`. Com `'%abc'`, não há por onde começar a busca."
+    options:
+      - { key: a, text: "`LIKE '%abc'`", correct: false }
+      - { key: b, text: "`LIKE 'abc%'`", correct: true }
+      - { key: c, text: "`LIKE '%abc%'`", correct: false }
+      - { key: d, text: "Nenhum", correct: false }
+  - slug: seq-scan-escolhido
+    prompt: "Por que o planner pode ignorar um índice existente?"
+    explanation: "Quando a consulta traz boa parte da tabela, ler tudo em sequência sai mais barato do que ir e voltar pelo índice."
+    options:
+      - { key: a, text: "Porque o índice está corrompido", correct: false }
+      - { key: b, text: "Porque, para muitas linhas, ler a tabela inteira é mais barato", correct: true }
+      - { key: c, text: "Porque índices só funcionam à noite", correct: false }
+      - { key: d, text: "Porque o planner escolhe ao acaso", correct: false }

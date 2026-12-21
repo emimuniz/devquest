@@ -1,0 +1,172 @@
+slug: primeiro-programa
+concept: programas-e-jvm
+level: nivel-1-primeiros-passos
+title: Seu primeiro programa
+objective: Explicar o caminho de um arquivo .java até a execução, e ler um programa mínimo.
+estimatedMinutes: 15
+difficulty: EASY
+position: 1
+status: PUBLISHED
+references: [java-tutorial-about, java-tutorial-hello, jep-330]
+
+steps:
+  - kind: CURIOSITY
+    title: Texto que vira ação
+    claim: HYPOTHETICAL
+    body: |
+      Você escreve algumas linhas num arquivo de texto, roda um comando e o computador mostra uma
+      mensagem na tela. Mas o processador não entende português, nem Java.
+
+      **Pense antes de continuar:** se o computador não entende o texto que você escreveu, quem faz
+      a "tradução"? E em que momento?
+
+  - kind: EXPLANATION
+    title: Um programa é uma lista de instruções
+    claim: FACT
+    sources: [java-tutorial-about, java-tutorial-hello]
+    body: |
+      Um **programa** é uma sequência de instruções que o computador executa em ordem. Em Java, você
+      escreve essas instruções num arquivo de texto com extensão `.java`, chamado **código-fonte**.
+
+      Este é um programa completo:
+
+      ```java
+      public class Ola {
+          public static void main(String[] args) {
+              System.out.println("Olá, DevQuest!");
+          }
+      }
+      ```
+
+      | Parte | Para que serve |
+      |---|---|
+      | `public class Ola` | Todo programa Java começa com uma classe. O arquivo se chama `Ola.java`. |
+      | `main` | É o método por onde a execução começa. |
+      | `System.out.println(...)` | Mostra um texto na tela e pula para a próxima linha. |
+      | `;` e `{ }` | O ponto e vírgula encerra cada instrução; as chaves delimitam blocos. |
+
+  - kind: INTERNALS
+    title: "Do .java à execução: compilar e rodar"
+    claim: FACT
+    sources: [java-tutorial-about, jep-330]
+    body: |
+      ```text
+      Ola.java ──javac──▶ Ola.class (bytecode) ──java──▶ JVM executa
+      ```
+
+      1. **Compilar:** `javac Ola.java` gera o arquivo `Ola.class`. Ele não contém instruções do
+         seu processador, e sim **bytecode**, a "linguagem de máquina" da Máquina Virtual Java (JVM).
+      2. **Executar:** `java Ola` inicia a JVM, que executa o bytecode.
+
+      Como existe JVM para vários sistemas operacionais, o **mesmo** `.class` roda no Windows, no
+      Linux ou no macOS.
+
+      **Atalho:** desde o JDK 11, `java Ola.java` compila e executa um programa de um único arquivo
+      num passo só. Por baixo, a compilação continua acontecendo.
+
+  - kind: EXPERIMENT
+    title: "Previsão: o que aparece na tela?"
+    claim: HYPOTHETICAL
+    challenge: duas-linhas
+    body: Leia o código e preveja a saída antes de responder.
+
+  - kind: CHALLENGE
+    title: "Desafio: o que o javac gerou?"
+    claim: HYPOTHETICAL
+    challenge: o-que-o-javac-gera
+    body: Agora aplique o caminho compilar → executar.
+
+  - kind: FEEDBACK
+    title: E as IDEs?
+    claim: INTERPRETATION
+    sources: [java-tutorial-about]
+    body: |
+      Editores como IntelliJ IDEA, Eclipse ou VS Code compilam e executam com um clique. Por baixo,
+      eles fazem o mesmo caminho: geram `.class` e iniciam a JVM.
+
+      Saber esse caminho ajuda a entender mensagens de erro: um **erro de compilação** aparece antes
+      de o programa rodar, enquanto um **erro de execução** acontece com a JVM já executando.
+
+  - kind: SUMMARY
+    title: O que levar desta aula
+    claim: INTERPRETATION
+    body: |
+      - Código-fonte `.java` → `javac` → `.class` com bytecode → `java` → JVM executa.
+      - A execução começa pelo método `main`.
+      - `System.out.println` mostra um texto e pula linha.
+
+      **Pergunta de recuperação** (responda sem consultar): por que o mesmo `.class` roda em
+      sistemas operacionais diferentes?
+
+challenges:
+  - slug: duas-linhas
+    format: CODE_OUTPUT
+    difficulty: EASY
+    objective: Prever a saída de println.
+    prompt: |
+      ```java
+      System.out.println("Oi");
+      System.out.println("DevQuest");
+      ```
+      O que aparece na tela?
+    criteria: Saber que println mostra o texto e pula para a próxima linha.
+    hints:
+      - O "ln" de println vem de *line* (linha).
+    options:
+      - { key: a, text: "`Oi DevQuest` numa linha só", correct: false, explanation: "Cada println termina pulando a linha, então os textos não ficam juntos." }
+      - { key: b, text: "`Oi` numa linha e `DevQuest` na linha de baixo", correct: true, explanation: "Isso. Cada println mostra seu texto e pula para a próxima linha." }
+      - { key: c, text: "`OiDevQuest`", correct: false, explanation: "Isso aconteceria com print (sem ln), que não pula linha." }
+      - { key: d, text: "Erro de compilação", correct: false, explanation: "O código está correto: aspas duplas e ponto e vírgula no lugar." }
+    solution: "A saída tem duas linhas: `Oi` e, abaixo, `DevQuest`. O `println` sempre pula linha depois do texto."
+    commonMistakes: "Confundir `println` com `print`, que não pula linha."
+
+  - slug: o-que-o-javac-gera
+    format: CONCEPT
+    difficulty: EASY
+    objective: Relacionar javac, bytecode e JVM.
+    prompt: "Você rodou `javac Ola.java`. Qual frase descreve o que aconteceu?"
+    criteria: Saber que o javac gera bytecode e que a JVM é quem executa.
+    hints:
+      - O javac traduz, mas não executa.
+      - O resultado não é código do seu processador.
+    options:
+      - { key: a, text: "Foi gerado `Ola.exe`, executado pelo Windows", correct: false, explanation: "O javac não gera executáveis nativos; ele gera bytecode para a JVM." }
+      - { key: b, text: "Foi gerado `Ola.class` com bytecode, que a JVM executa quando você roda `java Ola`", correct: true, explanation: "Exato: compilar gera bytecode; executar é trabalho da JVM." }
+      - { key: c, text: "O programa já foi executado", correct: false, explanation: "O javac só compila. Para executar, é preciso o comando java." }
+      - { key: d, text: "Foi gerado `Ola.class` com código nativo do processador", correct: false, explanation: "O .class contém bytecode, justamente para rodar em qualquer sistema com JVM." }
+    solution: "O javac compila `Ola.java` em `Ola.class` (bytecode). O comando `java Ola` inicia a JVM, que executa esse bytecode."
+    commonMistakes: "Achar que compilar já executa o programa, ou que o .class é específico de um sistema operacional."
+
+quiz:
+  - slug: extensao-fonte
+    prompt: "Qual é a extensão do arquivo de código-fonte Java?"
+    explanation: "O código-fonte fica em arquivos `.java`; o resultado da compilação fica em `.class`."
+    options:
+      - { key: a, text: "`.java`", correct: true }
+      - { key: b, text: "`.class`", correct: false }
+      - { key: c, text: "`.jvm`", correct: false }
+      - { key: d, text: "`.exe`", correct: false }
+  - slug: bytecode
+    prompt: "O que existe dentro de um arquivo `.class`?"
+    explanation: "Bytecode: instruções para a JVM, não para o processador."
+    options:
+      - { key: a, text: "O código-fonte copiado", correct: false }
+      - { key: b, text: "Bytecode para a JVM", correct: true }
+      - { key: c, text: "Instruções nativas do processador", correct: false }
+      - { key: d, text: "Uma imagem do programa", correct: false }
+  - slug: main
+    prompt: "Qual método é o ponto de partida de um programa Java?"
+    explanation: "A execução começa pelo método `main`."
+    options:
+      - { key: a, text: "`start`", correct: false }
+      - { key: b, text: "`println`", correct: false }
+      - { key: c, text: "`main`", correct: true }
+      - { key: d, text: "`class`", correct: false }
+  - slug: atalho-jdk11
+    prompt: "Desde o JDK 11, o que `java Ola.java` faz?"
+    explanation: "Compila e executa um programa de arquivo único num passo só."
+    options:
+      - { key: a, text: "Apaga o arquivo", correct: false }
+      - { key: b, text: "Só verifica erros", correct: false }
+      - { key: c, text: "Compila e executa o programa num passo", correct: true }
+      - { key: d, text: "Gera um executável .exe", correct: false }

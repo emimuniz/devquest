@@ -1,5 +1,6 @@
 package dev.devquest.content;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -12,6 +13,8 @@ import dev.devquest.learning.domain.ClaimKind;
 import dev.devquest.learning.domain.Difficulty;
 import dev.devquest.learning.domain.StepKind;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -62,16 +65,46 @@ public final class ContentDocuments {
 			@NotBlank @Size(max = 2000) String summary, @NotNull ValidationStatus validation) {
 	}
 
+	/** levels.yaml */
+	public record LevelsDoc(@NotEmpty List<@Valid LevelDoc> levels) {
+	}
+
+	/**
+	 * Um nível: aulas (missões que apontam para ele) → prova final sorteada do banco {@code exam} →
+	 * projeto. Entregar o projeto libera o próximo nível.
+	 */
+	public record LevelDoc(@NotBlank @Pattern(regexp = SLUG) String slug, @Min(1) int position,
+			@NotBlank @Size(max = 160) String title, @NotBlank @Size(max = 1000) String description,
+			@NotNull @DecimalMin("0") @DecimalMax("10") BigDecimal passScore, @Min(1) int examQuestionCount,
+			@NotEmpty List<@Valid QuestionDoc> exam, @NotNull @Valid ProjectDoc project) {
+	}
+
+	/** Questão de questionário ou prova: uma única alternativa correta e explicação para o feedback. */
+	public record QuestionDoc(@NotBlank @Pattern(regexp = SLUG) String slug, @NotBlank String prompt,
+			@NotBlank String explanation, @Size(min = 2) List<@Valid QuestionOptionDoc> options) {
+	}
+
+	public record QuestionOptionDoc(@NotBlank @Pattern(regexp = "[a-z]") String key, @NotBlank String text,
+			boolean correct) {
+	}
+
+	public record ProjectDoc(@NotBlank @Pattern(regexp = SLUG) String slug, @NotBlank @Size(max = 160) String title,
+			@NotBlank String brief, @NotEmpty List<@NotBlank String> requirements,
+			@NotEmpty List<@NotBlank String> reflection) {
+	}
+
 	/** missions/**.yaml */
 	public record MissionDoc(@NotBlank @Pattern(regexp = SLUG) String slug, @NotBlank String concept,
+			@NotBlank String level,
 			@NotBlank @Size(max = 160) String title, @NotBlank @Size(max = 500) String objective,
 			@Min(1) @Max(240) int estimatedMinutes, @NotNull Difficulty difficulty, @Min(1) int position,
 			@NotNull ContentStatus status, List<@NotBlank String> references, @NotEmpty List<@Valid StepDoc> steps,
-			List<@Valid ChallengeDoc> challenges) {
+			List<@Valid ChallengeDoc> challenges, List<@Valid QuestionDoc> quiz) {
 
 		public MissionDoc {
 			references = references == null ? List.of() : references;
 			challenges = challenges == null ? List.of() : challenges;
+			quiz = quiz == null ? List.of() : quiz;
 		}
 
 	}

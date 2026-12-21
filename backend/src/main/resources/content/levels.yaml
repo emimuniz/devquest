@@ -1,0 +1,449 @@
+# Níveis da jornada. Os slugs são identificadores estáveis (não mudam ao reordenar); a ordem vem de position.
+# Em cada nível: aulas (cada uma com questionário) → prova final sorteada do
+# banco abaixo (nota mínima passScore, pode refazer) → projeto. Entregar o projeto libera o próximo nível.
+levels:
+  - slug: nivel-1-primeiros-passos
+    position: 1
+    title: "Nível 1 · Primeiros passos em Java"
+    description: "Do zero: o que é um programa, variáveis, contas, decisões e repetições."
+    passScore: 7.0
+    examQuestionCount: 10
+    exam:
+      - slug: compilador-gera
+        prompt: "O que o comando `javac Ola.java` produz?"
+        explanation: "O javac compila o código-fonte em `Ola.class`, que contém bytecode para a JVM, e não código nativo do processador."
+        options:
+          - { key: a, text: "Um arquivo `Ola.class` com bytecode", correct: true }
+          - { key: b, text: "Um executável `Ola.exe` para o Windows", correct: false }
+          - { key: c, text: "Nada: ele executa o programa direto", correct: false }
+          - { key: d, text: "Uma cópia corrigida do `Ola.java`", correct: false }
+      - slug: quem-executa-bytecode
+        prompt: "Quem executa o bytecode de um programa Java?"
+        explanation: "A Máquina Virtual Java (JVM), iniciada pelo comando `java`. Por isso a mesma `.class` roda em sistemas diferentes."
+        options:
+          - { key: a, text: "O processador, diretamente", correct: false }
+          - { key: b, text: "A JVM (Máquina Virtual Java)", correct: true }
+          - { key: c, text: "O editor de código", correct: false }
+          - { key: d, text: "O compilador javac", correct: false }
+      - slug: onde-comeca
+        prompt: "Num programa Java simples, por onde a execução começa?"
+        explanation: "Pelo método `main`: é ali que a JVM começa a executar as instruções do programa."
+        options:
+          - { key: a, text: "Pela primeira linha do arquivo, seja ela qual for", correct: false }
+          - { key: b, text: "Pelo método `main`", correct: true }
+          - { key: c, text: "Pelo último método escrito", correct: false }
+          - { key: d, text: "Por qualquer `println` encontrado", correct: false }
+      - slug: tipo-para-idade
+        prompt: "Qual tipo é o mais adequado para guardar a idade de uma pessoa em anos?"
+        explanation: "Idade em anos é um número inteiro, então `int` é a escolha natural."
+        options:
+          - { key: a, text: "`int`", correct: true }
+          - { key: b, text: "`boolean`", correct: false }
+          - { key: c, text: "`char`", correct: false }
+          - { key: d, text: "`String`", correct: false }
+      - slug: string-aspas
+        prompt: "Qual declaração está correta?"
+        explanation: "Texto (`String`) usa aspas duplas. Aspas simples são para um único caractere (`char`)."
+        options:
+          - { key: a, text: "`String nome = 'Ana';`", correct: false }
+          - { key: b, text: "`String nome = \"Ana\";`", correct: true }
+          - { key: c, text: "`String nome = Ana;`", correct: false }
+          - { key: d, text: "`char nome = \"Ana\";`", correct: false }
+      - slug: variavel-local-sem-valor
+        prompt: "O que acontece ao usar uma variável local que foi declarada mas nunca recebeu valor?"
+        explanation: "O compilador não dá valor padrão para variáveis locais: o código nem compila até ela receber um valor."
+        options:
+          - { key: a, text: "Ela vale 0 automaticamente", correct: false }
+          - { key: b, text: "Ela vale `null`", correct: false }
+          - { key: c, text: "Erro de compilação", correct: true }
+          - { key: d, text: "O programa escolhe um valor aleatório", correct: false }
+      - slug: maiusculas-nomes
+        prompt: "As variáveis `total` e `Total` são a mesma variável em Java?"
+        explanation: "Não. Nomes de variáveis diferenciam maiúsculas de minúsculas."
+        options:
+          - { key: a, text: "Sim, Java ignora maiúsculas", correct: false }
+          - { key: b, text: "Não, são variáveis diferentes", correct: true }
+          - { key: c, text: "Só se forem do mesmo tipo", correct: false }
+          - { key: d, text: "Isso não compila", correct: false }
+      - slug: divisao-inteira
+        prompt: "O que `System.out.println(9 / 2);` imprime?"
+        explanation: "Divisão entre dois inteiros descarta a parte decimal (arredonda em direção a zero): o resultado é 4."
+        options:
+          - { key: a, text: "4.5", correct: false }
+          - { key: b, text: "4", correct: true }
+          - { key: c, text: "5", correct: false }
+          - { key: d, text: "1", correct: false }
+      - slug: resto
+        prompt: "Qual expressão é verdadeira exatamente quando `n` é par?"
+        explanation: "O operador `%` dá o resto da divisão. Números pares têm resto 0 quando divididos por 2."
+        options:
+          - { key: a, text: "`n / 2 == 0`", correct: false }
+          - { key: b, text: "`n % 2 == 0`", correct: true }
+          - { key: c, text: "`n % 2 == 1`", correct: false }
+          - { key: d, text: "`n * 2 == 0`", correct: false }
+      - slug: concatenacao
+        prompt: "O que `System.out.println(\"Nota: \" + 8);` imprime?"
+        explanation: "Com uma String de um dos lados, `+` concatena: o número vira texto e é colado ao final."
+        options:
+          - { key: a, text: "Nota: 8", correct: true }
+          - { key: b, text: "Erro de compilação", correct: false }
+          - { key: c, text: "Nota: + 8", correct: false }
+          - { key: d, text: "8", correct: false }
+      - slug: e-logico
+        prompt: "Com `idade = 20` e `temIngresso = false`, quanto vale `idade >= 18 && temIngresso`?"
+        explanation: "`&&` só é verdadeiro quando os dois lados são verdadeiros. Como `temIngresso` é falso, o resultado é `false`."
+        options:
+          - { key: a, text: "`true`", correct: false }
+          - { key: b, text: "`false`", correct: true }
+          - { key: c, text: "`20`", correct: false }
+          - { key: d, text: "Erro de compilação", correct: false }
+      - slug: if-else-saida
+        prompt: "Com `int saldo = 50;`, o que o código imprime? `if (saldo >= 100) { System.out.println(\"Pode comprar\"); } else { System.out.println(\"Saldo insuficiente\"); }`"
+        explanation: "50 não é maior ou igual a 100, então a condição é falsa e o bloco do `else` é executado."
+        options:
+          - { key: a, text: "Pode comprar", correct: false }
+          - { key: b, text: "Saldo insuficiente", correct: true }
+          - { key: c, text: "As duas mensagens", correct: false }
+          - { key: d, text: "Nada", correct: false }
+      - slug: limite-maior-de-idade
+        prompt: "Para \"maior de idade\" significar 18 anos ou mais, qual condição está correta?"
+        explanation: "`>= 18` inclui o próprio 18. Com `> 18`, quem tem exatamente 18 anos ficaria de fora."
+        options:
+          - { key: a, text: "`idade > 18`", correct: false }
+          - { key: b, text: "`idade >= 18`", correct: true }
+          - { key: c, text: "`idade == 18`", correct: false }
+          - { key: d, text: "`idade <= 18`", correct: false }
+      - slug: for-quantas-vezes
+        prompt: "Quantas vezes o corpo de `for (int i = 0; i < 4; i++) { ... }` executa?"
+        explanation: "i assume 0, 1, 2 e 3; quando chega a 4, a condição `i < 4` fica falsa e o laço termina: 4 vezes."
+        options:
+          - { key: a, text: "3", correct: false }
+          - { key: b, text: "4", correct: true }
+          - { key: c, text: "5", correct: false }
+          - { key: d, text: "Infinitas", correct: false }
+      - slug: do-while
+        prompt: "Qual laço executa o bloco pelo menos uma vez, mesmo que a condição comece falsa?"
+        explanation: "O `do-while` testa a condição no fim, depois de executar o bloco; por isso roda ao menos uma vez."
+        options:
+          - { key: a, text: "`while`", correct: false }
+          - { key: b, text: "`for`", correct: false }
+          - { key: c, text: "`do-while`", correct: true }
+          - { key: d, text: "Nenhum", correct: false }
+      - slug: laco-infinito
+        prompt: "Por que `int i = 0; while (i < 3) { System.out.println(i); }` nunca termina?"
+        explanation: "Nada dentro do laço muda `i`; a condição `i < 3` continua verdadeira para sempre. Faltou `i++`."
+        options:
+          - { key: a, text: "Porque `println` não pode ficar dentro de `while`", correct: false }
+          - { key: b, text: "Porque `i` nunca muda dentro do laço", correct: true }
+          - { key: c, text: "Porque falta ponto e vírgula depois do `while`", correct: false }
+          - { key: d, text: "Ele termina depois de 3 voltas", correct: false }
+    project:
+      slug: jogo-de-adivinhacao
+      title: "Projeto do Nível 1 · Jogo de adivinhação no console"
+      brief: |
+        Crie um programa de console em Java em que o computador sorteia um número de 1 a 100 e a
+        pessoa tenta adivinhar. A cada palpite, o programa diz se o número secreto é **maior** ou
+        **menor**. Quando a pessoa acerta, mostra quantas tentativas foram usadas.
+
+        Para ler o que a pessoa digita e sortear o número, você pode partir deste esqueleto:
+
+        ```java
+        import java.util.Random;
+        import java.util.Scanner;
+
+        public class Adivinhacao {
+            public static void main(String[] args) {
+                Scanner entrada = new Scanner(System.in);
+                int secreto = new Random().nextInt(100) + 1; // 1 a 100
+                // seu código aqui: laço de palpites, comparações e contagem
+            }
+        }
+        ```
+
+        Publique o código num repositório (GitHub, GitLab...) e entregue o link. Não há correção
+        automática nesta versão: você confirma cada requisito e explica suas decisões por escrito.
+        Quando o estudo em dupla chegar, o parceiro também poderá revisar.
+      requirements:
+        - "O número secreto é sorteado entre 1 e 100 a cada execução."
+        - "O programa repete os palpites até a pessoa acertar (usa um laço)."
+        - "Para cada palpite errado, informa se o número secreto é maior ou menor (usa if/else)."
+        - "Conta as tentativas e mostra o total ao final."
+        - "Palpites fora de 1 a 100 recebem uma mensagem e não contam como tentativa."
+        - "O código usa nomes de variáveis claros e compila sem erros."
+      reflection:
+        - "Qual laço você escolheu (while, do-while ou for) e por que ele combina com este problema?"
+        - "Como você tratou palpites fora do intervalo? Que outro caso estranho você testou?"
+        - "O que foi mais difícil e o que você faria diferente numa segunda versão?"
+
+  - slug: nivel-metodos-arrays-objetos
+    position: 2
+    title: "Nível 2 · Métodos, arrays e objetos"
+    description: "Organizar o código em métodos, guardar listas em arrays, comparar textos do jeito certo e criar seus próprios tipos."
+    passScore: 7.0
+    examQuestionCount: 10
+    exam:
+      - slug: retorno-void
+        prompt: "O que significa um método declarado como `void`?"
+        explanation: "`void` indica que o método não devolve valor; ele só executa ações."
+        options:
+          - { key: a, text: "Que ele não devolve valor", correct: true }
+          - { key: b, text: "Que ele devolve zero", correct: false }
+          - { key: c, text: "Que ele não pode ter parâmetros", correct: false }
+          - { key: d, text: "Que ele está vazio e não faz nada", correct: false }
+      - slug: chamada-retorno
+        prompt: "Dado `static int dobro(int n) { return n * 2; }`, quanto vale `dobro(dobro(3))`?"
+        explanation: "A chamada de dentro roda primeiro: dobro(3) = 6; depois dobro(6) = 12."
+        options:
+          - { key: a, text: "6", correct: false }
+          - { key: b, text: "9", correct: false }
+          - { key: c, text: "12", correct: true }
+          - { key: d, text: "Erro de compilação", correct: false }
+      - slug: parametro-vs-argumento
+        prompt: "Em `static double area(double lado)` chamado como `area(4.0)`, o que é `4.0`?"
+        explanation: "O valor passado na chamada é o argumento; ele é recebido pelo parâmetro `lado`."
+        options:
+          - { key: a, text: "O tipo de retorno", correct: false }
+          - { key: b, text: "O argumento recebido pelo parâmetro lado", correct: true }
+          - { key: c, text: "O nome do método", correct: false }
+          - { key: d, text: "Uma variável global", correct: false }
+      - slug: return-tipo
+        prompt: "Um método `static int idade()` termina com `return \"30\";`. O que acontece?"
+        explanation: "O valor devolvido precisa combinar com o tipo de retorno declarado; texto não é int, então não compila."
+        options:
+          - { key: a, text: "Devolve 30", correct: false }
+          - { key: b, text: "Erro de compilação", correct: true }
+          - { key: c, text: "Devolve null", correct: false }
+          - { key: d, text: "Converte automaticamente", correct: false }
+      - slug: primeiro-indice
+        prompt: "Em `int[] notas = {7, 8, 9};`, quanto vale `notas[0]`?"
+        explanation: "Os índices começam em 0, então `notas[0]` é o primeiro elemento: 7."
+        options:
+          - { key: a, text: "7", correct: true }
+          - { key: b, text: "8", correct: false }
+          - { key: c, text: "9", correct: false }
+          - { key: d, text: "Erro: o primeiro índice é 1", correct: false }
+      - slug: ultimo-indice
+        prompt: "Qual expressão acessa o último elemento de qualquer array `a` não vazio?"
+        explanation: "Com índices de 0 a length - 1, o último é `a[a.length - 1]`."
+        options:
+          - { key: a, text: "`a[a.length]`", correct: false }
+          - { key: b, text: "`a[a.length - 1]`", correct: true }
+          - { key: c, text: "`a[-1]`", correct: false }
+          - { key: d, text: "`a.last()`", correct: false }
+      - slug: fora-dos-limites
+        prompt: "O que acontece ao executar `int[] v = new int[3]; v[3] = 10;`?"
+        explanation: "Os índices válidos são 0, 1 e 2. Acessar o índice 3 lança `ArrayIndexOutOfBoundsException`."
+        options:
+          - { key: a, text: "O array cresce para 4 posições", correct: false }
+          - { key: b, text: "`ArrayIndexOutOfBoundsException` ao executar", correct: true }
+          - { key: c, text: "O valor é ignorado", correct: false }
+          - { key: d, text: "Erro de compilação", correct: false }
+      - slug: tamanho-fixo
+        prompt: "Depois de criado, o tamanho de um array pode mudar?"
+        explanation: "Não: o tamanho é definido na criação e fica fixo. Para crescer, é preciso criar outro array (ou usar uma coleção)."
+        options:
+          - { key: a, text: "Sim, cresce sozinho", correct: false }
+          - { key: b, text: "Não, é fixo", correct: true }
+          - { key: c, text: "Só diminui", correct: false }
+          - { key: d, text: "Só se for de String", correct: false }
+      - slug: comparar-texto
+        prompt: "Qual é a forma correta de saber se dois textos têm o mesmo conteúdo?"
+        explanation: "`equals` compara o conteúdo. `==` entre objetos compara se são o mesmo objeto, o que pode dar falso mesmo com textos iguais."
+        options:
+          - { key: a, text: "`a == b`", correct: false }
+          - { key: b, text: "`a.equals(b)`", correct: true }
+          - { key: c, text: "`a = b`", correct: false }
+          - { key: d, text: "`a.length() == b.length()`", correct: false }
+      - slug: string-imutavel
+        prompt: "Depois de `String s = \"oi\"; s.toUpperCase();`, quanto vale `s`?"
+        explanation: "String é imutável: `toUpperCase()` devolve uma nova String e não altera `s`. Seria preciso `s = s.toUpperCase();`."
+        options:
+          - { key: a, text: "\"OI\"", correct: false }
+          - { key: b, text: "\"oi\"", correct: true }
+          - { key: c, text: "null", correct: false }
+          - { key: d, text: "Erro de compilação", correct: false }
+      - slug: comprimento-string
+        prompt: "Quanto vale `\"Java\".length()`?"
+        explanation: "`length()` devolve a quantidade de caracteres: 4."
+        options:
+          - { key: a, text: "3", correct: false }
+          - { key: b, text: "4", correct: true }
+          - { key: c, text: "5", correct: false }
+          - { key: d, text: "Erro: String não tem length", correct: false }
+      - slug: classe-objeto
+        prompt: "Qual frase descreve a relação entre classe e objeto?"
+        explanation: "A classe é o molde; cada objeto é uma instância criada a partir dela, com seus próprios valores."
+        options:
+          - { key: a, text: "São a mesma coisa", correct: false }
+          - { key: b, text: "A classe é o molde; objetos são instâncias criadas a partir dela", correct: true }
+          - { key: c, text: "Um objeto pode ter várias classes ao mesmo tempo", correct: false }
+          - { key: d, text: "Classes só existem em arrays", correct: false }
+      - slug: construtor
+        prompt: "Como se reconhece um construtor na classe `Aluno`?"
+        explanation: "Construtores têm o mesmo nome da classe e nenhum tipo de retorno (nem `void`)."
+        options:
+          - { key: a, text: "Tem o nome `Aluno` e nenhum tipo de retorno", correct: true }
+          - { key: b, text: "Chama-se `main`", correct: false }
+          - { key: c, text: "Tem tipo de retorno `void`", correct: false }
+          - { key: d, text: "Começa com `new`", correct: false }
+      - slug: operador-new
+        prompt: "O que `new Aluno(\"Ana\")` faz?"
+        explanation: "`new` cria um objeto novo da classe e chama o construtor que recebe uma String para inicializá-lo."
+        options:
+          - { key: a, text: "Cria um objeto e chama o construtor", correct: true }
+          - { key: b, text: "Cria uma nova classe", correct: false }
+          - { key: c, text: "Copia um aluno existente", correct: false }
+          - { key: d, text: "Só declara uma variável", correct: false }
+    project:
+      slug: notas-da-turma
+      title: "Projeto do Nível 2 · Notas da turma"
+      brief: |
+        Crie um programa de console que organize as notas de uma turma pequena. Cada aluno tem um
+        nome e três notas. O programa mostra a média de cada aluno, se ele foi aprovado (média 7
+        ou mais) e quem teve a maior média da turma.
+
+        Exemplo de saída (os nomes e notas são seus):
+
+        ```text
+        Ana    média: 8.3  aprovada
+        Bruno  média: 6.0  recuperação
+        Maior média: Ana (8.3)
+        ```
+
+        Publique o código num repositório e entregue o link. Não há correção automática: você
+        confirma cada requisito e explica suas decisões por escrito.
+      requirements:
+        - "Existe uma classe `Aluno` com nome e um array de 3 notas, inicializados por um construtor."
+        - "`Aluno` tem um método que calcula e devolve a média (com return)."
+        - "Os alunos ficam num array de `Aluno` com pelo menos 4 alunos, percorrido com um laço."
+        - "O relatório mostra média e situação de cada aluno e o nome de quem teve a maior média."
+        - "Pelo menos um método auxiliar (por exemplo, para decidir a situação) evita repetir código."
+        - "Textos são comparados com `equals`, nunca com `==` (se houver comparação de texto)."
+      reflection:
+        - "Por que a média ficou como um método da classe Aluno, e não solta no main?"
+        - "Como você encontrou a maior média? Que caso de empate você considerou?"
+        - "Onde você poderia ter caído num ArrayIndexOutOfBoundsException, e como evitou?"
+
+  - slug: nivel-2-bancos-de-dados
+    position: 3
+    title: "Nível 3 · Bancos de dados relacionais"
+    description: "Índices, planos de execução e transações: como o banco encontra e protege seus dados."
+    passScore: 7.0
+    examQuestionCount: 10
+    exam:
+      - slug: sem-indice
+        prompt: "Sem índice na coluna filtrada, como o banco encontra as linhas de `WHERE cliente_id = 42`?"
+        explanation: "Ele percorre a tabela inteira conferindo a condição em cada linha (Seq Scan)."
+        options:
+          - { key: a, text: "Lendo a tabela inteira (Seq Scan)", correct: true }
+          - { key: b, text: "Pulando direto para a linha 42", correct: false }
+          - { key: c, text: "Criando um índice temporário sempre", correct: false }
+          - { key: d, text: "Não encontra: exige índice", correct: false }
+      - slug: btree-intervalo
+        prompt: "Por que um índice B-tree atende bem a `BETWEEN 10 AND 20`?"
+        explanation: "As entradas ficam ordenadas nas folhas, ligadas às vizinhas: o banco desce até o 10 e segue em ordem até o 20."
+        options:
+          - { key: a, text: "Porque guarda os valores em ordem", correct: true }
+          - { key: b, text: "Porque guarda cópias da tabela", correct: false }
+          - { key: c, text: "Porque só funciona com intervalos", correct: false }
+          - { key: d, text: "Não atende: B-tree só serve para igualdade", correct: false }
+      - slug: expressao-indice
+        prompt: "Com índice em `email`, qual condição impede o uso desse índice comum?"
+        explanation: "A função aplicada à coluna muda o valor comparado; o índice guarda `email`, não `lower(email)`."
+        options:
+          - { key: a, text: "`email = 'ana@x.com'`", correct: false }
+          - { key: b, text: "`lower(email) = 'ana@x.com'`", correct: true }
+          - { key: c, text: "`email LIKE 'ana%'` no locale C", correct: false }
+          - { key: d, text: "`email IS NULL`", correct: false }
+      - slug: ordem-composto
+        prompt: "Para `WHERE usuario_id = $1 ORDER BY criado_em DESC LIMIT 20`, qual índice é melhor?"
+        explanation: "Igualdade primeiro, ordenação depois: `(usuario_id, criado_em)` entrega as linhas do usuário já em ordem."
+        options:
+          - { key: a, text: "`(criado_em, usuario_id)`", correct: false }
+          - { key: b, text: "`(usuario_id, criado_em)`", correct: true }
+          - { key: c, text: "`(criado_em)`", correct: false }
+          - { key: d, text: "Dois índices separados sempre", correct: false }
+      - slug: custo-escrita
+        prompt: "Qual é o principal custo de criar muitos índices?"
+        explanation: "Cada INSERT, UPDATE e DELETE precisa manter todos os índices sincronizados, o que deixa as escritas mais lentas."
+        options:
+          - { key: a, text: "Leituras ficam mais lentas", correct: false }
+          - { key: b, text: "Escritas ficam mais lentas e ocupa espaço", correct: true }
+          - { key: c, text: "Nenhum, índices são gratuitos", correct: false }
+          - { key: d, text: "A tabela perde dados", correct: false }
+      - slug: explain-analyze
+        prompt: "Qual a diferença entre `EXPLAIN` e `EXPLAIN ANALYZE`?"
+        explanation: "`EXPLAIN` mostra o plano estimado; `EXPLAIN ANALYZE` executa a consulta de verdade e mostra tempos e linhas reais."
+        options:
+          - { key: a, text: "Nenhuma", correct: false }
+          - { key: b, text: "ANALYZE executa a consulta e mostra valores reais", correct: true }
+          - { key: c, text: "ANALYZE cria índices automaticamente", correct: false }
+          - { key: d, text: "ANALYZE só funciona com UPDATE", correct: false }
+      - slug: loops
+        prompt: "Um nó mostra `actual time=0.020..0.020 rows=1 loops=5000`. Quanto tempo ele levou no total?"
+        explanation: "Com loops > 1, o tempo mostrado é por execução: 0,02 ms × 5.000 ≈ 100 ms."
+        options:
+          - { key: a, text: "0,02 ms", correct: false }
+          - { key: b, text: "Cerca de 100 ms", correct: true }
+          - { key: c, text: "5.000 ms", correct: false }
+          - { key: d, text: "Impossível saber", correct: false }
+      - slug: estimativa-errada
+        prompt: "O plano estimou 10 linhas, mas vieram 80.000. Qual o primeiro passo recomendado?"
+        explanation: "Estimativas muito erradas costumam vir de estatísticas desatualizadas: rode `ANALYZE` e confira o plano de novo."
+        options:
+          - { key: a, text: "Rodar ANALYZE e conferir o plano", correct: true }
+          - { key: b, text: "Criar um índice em cada coluna", correct: false }
+          - { key: c, text: "Reiniciar o banco", correct: false }
+          - { key: d, text: "Ignorar: estimativas não importam", correct: false }
+      - slug: isolamento-padrao
+        prompt: "Qual é o nível de isolamento padrão do PostgreSQL?"
+        explanation: "Read Committed é o padrão: cada comando enxerga o que estava confirmado quando ele começou."
+        options:
+          - { key: a, text: "Read Uncommitted", correct: false }
+          - { key: b, text: "Read Committed", correct: true }
+          - { key: c, text: "Repeatable Read", correct: false }
+          - { key: d, text: "Serializable", correct: false }
+      - slug: update-condicional
+        prompt: "Qual comando impede o saque duplo mesmo em Read Committed?"
+        explanation: "O segundo UPDATE espera o primeiro e reavalia o WHERE na nova versão da linha; sem saldo suficiente, nenhuma linha é alterada."
+        options:
+          - { key: a, text: "`UPDATE contas SET saldo = saldo - 80 WHERE id = 1 AND saldo >= 80`", correct: true }
+          - { key: b, text: "`UPDATE contas SET saldo = 20 WHERE id = 1`", correct: false }
+          - { key: c, text: "`SELECT saldo FROM contas WHERE id = 1`", correct: false }
+          - { key: d, text: "Envolver o código num `BEGIN ... COMMIT` sem outras mudanças", correct: false }
+      - slug: erro-serializacao
+        prompt: "Em Repeatable Read, o que fazer ao receber `could not serialize access due to concurrent update`?"
+        explanation: "A transação deve ser desfeita e repetida inteira, com nova leitura dos dados."
+        options:
+          - { key: a, text: "Repetir só o último comando", correct: false }
+          - { key: b, text: "Desfazer e repetir a transação inteira", correct: true }
+          - { key: c, text: "Ignorar o erro", correct: false }
+          - { key: d, text: "Trocar para Read Uncommitted", correct: false }
+      - slug: mvcc
+        prompt: "No PostgreSQL (MVCC), uma leitura comum bloqueia uma escrita na mesma linha?"
+        explanation: "Não. No MVCC, leitura não bloqueia escrita e escrita não bloqueia leitura."
+        options:
+          - { key: a, text: "Sim, sempre", correct: false }
+          - { key: b, text: "Não", correct: true }
+          - { key: c, text: "Só em Serializable", correct: false }
+          - { key: d, text: "Só se houver índice", correct: false }
+    project:
+      slug: banco-da-biblioteca
+      title: "Projeto do Nível 3 · O banco de dados da biblioteca"
+      brief: |
+        Modele e otimize o banco de uma pequena biblioteca no PostgreSQL: livros, leitores e
+        empréstimos. Escreva os scripts SQL num repositório e entregue o link.
+
+        O sistema precisa responder rápido a "empréstimos ativos de um leitor, do mais recente para
+        o mais antigo" e nunca emprestar o mesmo exemplar para duas pessoas ao mesmo tempo, mesmo com
+        dois atendentes clicando juntos.
+      requirements:
+        - "Tabelas de livros, leitores e empréstimos com chaves primárias e estrangeiras."
+        - "Um índice criado para a consulta de empréstimos ativos de um leitor, com o EXPLAIN ANALYZE antes e depois no repositório."
+        - "O empréstimo é feito de forma que dois atendentes simultâneos não emprestem o mesmo exemplar (UPDATE condicional, SELECT ... FOR UPDATE ou isolamento com nova tentativa)."
+        - "Um script com dados de exemplo suficientes para o plano de execução fazer sentido."
+        - "Um README explicando como rodar os scripts."
+      reflection:
+        - "Por que você escolheu essa ordem de colunas no índice? O que o EXPLAIN ANALYZE mostrou?"
+        - "Como sua solução evita o empréstimo duplicado? Que alternativa você descartou e por quê?"
+        - "Que índice você decidiu NÃO criar, e por quê?"

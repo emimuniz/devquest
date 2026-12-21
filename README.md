@@ -3,9 +3,13 @@
 Plataforma gamificada para estudar engenharia de software em missões curtas, com revisão espaçada,
 professor de IA e estudo em dupla.
 
-> **Estado atual:** Fase 1 e entrega 2.1 concluídas: cadastro, login, perfil, tela "Hoje", início de missão,
-> 3 missões completas de Bancos de dados com fontes verificadas. O player das etapas e a resposta aos desafios
-> chegam nas entregas 2.2 e 2.3. Veja [docs/backlog.md](docs/backlog.md).
+> **A plataforma é uma escola explorável.** Depois de entrar, você está na Escola Técnica: fale com a Profª Helena
+> (ou use o botão "Aula de hoje") para abrir a aula num caderno. Setas/WASD para andar, E ou Espaço para interagir;
+> no celular, direcional e balão na tela. Ficha do aluno e sair ficam na barra superior.
+>
+> **Estado atual:** jornada em níveis. Nível 1 (Java do zero, 5 aulas) e Nível 2 (Bancos de dados, 3 aulas), cada
+> aula com questionário e nota, prova final por nível (nota mínima 7) e projeto para passar de nível. A revisão
+> espaçada (2.4) é a próxima entrega. Veja [docs/backlog.md](docs/backlog.md).
 
 ## Stack
 
@@ -14,6 +18,7 @@ professor de IA e estudo em dupla.
 | Backend | Java 25, Spring Boot 4.1 (Web MVC, Security, Data JPA, Validation), Flyway |
 | Banco | PostgreSQL 18 |
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, shadcn/ui (Radix), TanStack Query, React Router |
+| Jogo | Phaser 4 (carregado depois do login, fora das telas de entrada) |
 | Testes | JUnit 5 + Testcontainers (Postgres real), Vitest + Testing Library |
 | Infra | Docker Compose, GitHub Actions |
 
@@ -28,7 +33,7 @@ cp .env.example .env        # ajuste a senha do banco
 docker compose up -d --build
 ```
 
-Acesse http://localhost:3000, crie uma conta e você verá sua primeira missão.
+Acesse http://localhost:3000, crie uma conta e você chega à escola.
 
 ### Desenvolvimento (com hot reload)
 
@@ -55,7 +60,7 @@ cd frontend && npm test && npm run lint && npm run build
 ```
 backend/   monólito modular: identity, catalog, learning, content, today, shared
            src/main/resources/content/  trilhas, fontes e missões em YAML
-frontend/  SPA: app/ (layout), features/<área>/, components/ui (shadcn), lib/ (api, tipos)
+frontend/  SPA: features/game (escola), features/missions (caderno da aula), components/ui (shadcn), lib/
 docs/      arquitetura, decisões (ADRs), segurança e backlog
 ```
 

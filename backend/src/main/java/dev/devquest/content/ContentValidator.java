@@ -14,7 +14,9 @@ import dev.devquest.catalog.domain.ValidationStatus;
 import dev.devquest.content.ContentBundle.MissionFile;
 import dev.devquest.content.ContentDocuments.ChallengeDoc;
 import dev.devquest.content.ContentDocuments.ConceptDoc;
+import dev.devquest.content.ContentDocuments.LevelDoc;
 import dev.devquest.content.ContentDocuments.MissionDoc;
+import dev.devquest.content.ContentDocuments.QuestionDoc;
 import dev.devquest.content.ContentDocuments.SourceDoc;
 import dev.devquest.content.ContentDocuments.StepDoc;
 import dev.devquest.learning.domain.ClaimKind;
@@ -32,6 +34,9 @@ public class ContentValidator {
 
 	private static final Set<StepKind> STEPS_WITH_CHALLENGE = Set.of(StepKind.EXPERIMENT, StepKind.CHALLENGE);
 
+	/** Todo conteúdo publicado termina com questionário. */
+	private static final int MIN_QUIZ_QUESTIONS = 3;
+
 	private final Validator validator;
 
 	public ContentValidator(Validator validator) {
@@ -41,6 +46,7 @@ public class ContentValidator {
 	public List<String> validate(ContentBundle bundle) {
 		List<String> errors = new ArrayList<>();
 		constraints("catalog.yaml", bundle.catalog(), errors);
+		bundle.levels().forEach(l -> constraints("levels.yaml[" + l.slug() + "]", l, errors));
 		bundle.sources().forEach(s -> constraints("sources.yaml[" + s.slug() + "]", s, errors));
 		bundle.missions().forEach(m -> constraints(m.file(), m.mission(), errors));
 		if (!errors.isEmpty()) {
@@ -71,17 +77,35 @@ public class ContentValidator {
 				.forEach(s -> errors.add(where + ": fonte desconhecida '" + s + "'"));
 		}
 
-		bundle.missions().forEach(m -> validateMission(m, concepts, sources, errors));
+		Set<String> levels = uniqueSlugs("levels.yaml: nível", bundle.levels().stream().map(LevelDoc::slug).toList(), errors);
+		uniqueSlugs("levels.yaml: posição", bundle.levels().stream().map(l -> String.valueOf(l.position())).toList(), errors);
+		for (LevelDoc level : bundle.levels()) {
+			String where = "levels.yaml[" + level.slug() + "]";
+			if (level.exam().size() < level.examQuestionCount()) {
+				errors.add(where + ": o banco da prova tem " + level.exam().size() + " questões; a prova sorteia "
+						+ level.examQuestionCount());
+			}
+			validateQuestions(where + ": prova", level.exam(), errors);
+		}
+
+		bundle.missions().forEach(m -> validateMission(m, concepts, levels, sources, errors));
 		return errors;
 	}
 
-	private void validateMission(MissionFile file, Set<String> concepts, Map<String, SourceDoc> sources,
-			List<String> errors) {
+	private void validateMission(MissionFile file, Set<String> concepts, Set<String> levels,
+			Map<String, SourceDoc> sources, List<String> errors) {
 		MissionDoc mission = file.mission();
 		String where = file.file();
 		if (!concepts.contains(mission.concept())) {
 			errors.add(where + ": conceito desconhecido '" + mission.concept() + "'");
 		}
+		if (!levels.contains(mission.level())) {
+			errors.add(where + ": nível desconhecido '" + mission.level() + "'");
+		}
+		if (mission.status() == ContentStatus.PUBLISHED && mission.quiz().size() < MIN_QUIZ_QUESTIONS) {
+			errors.add(where + ": aula publicada precisa de questionário com ao menos " + MIN_QUIZ_QUESTIONS + " questões");
+		}
+		validateQuestions(where + ": questionário", mission.quiz(), errors);
 		Set<String> references = new HashSet<>(mission.references());
 		references.stream()
 			.filter(r -> !sources.containsKey(r))
@@ -139,6 +163,18 @@ public class ContentValidator {
 				errors.add(challengeWhere + ": precisa de ao menos uma alternativa correta");
 			}
 			uniqueSlugs(challengeWhere + ": alternativa", challenge.options().stream().map(o -> o.key()).toList(), errors);
+		}
+	}
+
+	private static void validateQuestions(String where, List<QuestionDoc> questions, List<String> errors) {
+		uniqueSlugs(where + ": questão", questions.stream().map(QuestionDoc::slug).toList(), errors);
+		for (QuestionDoc question : questions) {
+			long correct = question.options().stream().filter(o -> o.correct()).count();
+			if (correct != 1) {
+				errors.add(where + ": questão '" + question.slug() + "' precisa de exatamente uma alternativa correta");
+			}
+			uniqueSlugs(where + ": questão '" + question.slug() + "': alternativa",
+					question.options().stream().map(o -> o.key()).toList(), errors);
 		}
 	}
 

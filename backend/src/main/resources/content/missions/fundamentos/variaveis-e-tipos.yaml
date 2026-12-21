@@ -1,0 +1,165 @@
+slug: variaveis-e-tipos
+concept: variaveis-e-tipos
+level: nivel-1-primeiros-passos
+title: Guardando valores com variáveis
+objective: Declarar variáveis com o tipo adequado e entender por que o tipo importa.
+estimatedMinutes: 15
+difficulty: EASY
+position: 1
+status: PUBLISHED
+references: [java-tutorial-variables, java-tutorial-datatypes]
+
+steps:
+  - kind: CURIOSITY
+    title: Onde o programa guarda as coisas?
+    claim: HYPOTHETICAL
+    body: |
+      Um app de academia mostra "Olá, Ana! Você treinou 12 vezes este mês". O nome e o número
+      mudam para cada pessoa, então o programa precisa **lembrar** desses valores.
+
+      **Pense:** como o código guarda um valor que muda e o usa mais tarde?
+
+  - kind: EXPLANATION
+    title: Variável é uma caixa com nome e tipo
+    claim: FACT
+    sources: [java-tutorial-variables, java-tutorial-datatypes]
+    body: |
+      Uma **variável** é um espaço com **nome** que guarda um **valor** de um **tipo**:
+
+      ```java
+      String nome = "Ana";
+      int treinos = 12;
+      double peso = 61.5;
+      boolean ativo = true;
+      char inicial = 'A';
+
+      System.out.println("Olá, " + nome + "! Você treinou " + treinos + " vezes.");
+      ```
+
+      | Tipo | Guarda | Exemplo |
+      |---|---|---|
+      | `int` | Números inteiros (32 bits) | `12`, `-3` |
+      | `double` | Números com casas decimais | `61.5` |
+      | `boolean` | Verdadeiro ou falso | `true`, `false` |
+      | `char` | Um único caractere, entre aspas simples | `'A'` |
+      | `String` | Texto, entre aspas duplas | `"Ana"` |
+
+      `int`, `double`, `boolean` e `char` são **tipos primitivos**. `String` tecnicamente não é,
+      mas a linguagem dá a ela um suporte especial.
+
+  - kind: INTERNALS
+    title: Regras que o compilador confere
+    claim: FACT
+    sources: [java-tutorial-variables, java-tutorial-datatypes]
+    body: |
+      - **O tipo é verificado na compilação.** `int treinos = "doze";` nem compila: texto não cabe
+        numa variável `int`.
+      - **Nomes diferenciam maiúsculas de minúsculas:** `total` e `Total` são variáveis diferentes.
+      - **Variável local precisa de valor antes do uso.** Dentro de um método, o compilador não
+        coloca valor padrão:
+
+      ```java
+      int pontos;
+      System.out.println(pontos); // erro de compilação: pontos não recebeu valor
+      ```
+
+      - **O valor pode mudar:** `treinos = treinos + 1;` guarda 13 no lugar de 12.
+
+  - kind: EXPERIMENT
+    title: "Previsão: qual linha compila?"
+    claim: HYPOTHETICAL
+    challenge: qual-compila
+    body: Preste atenção ao tipo e às aspas.
+
+  - kind: CHALLENGE
+    title: "Desafio: os tipos de um cadastro"
+    claim: HYPOTHETICAL
+    challenge: tipos-do-cadastro
+    body: Escolha um tipo para cada informação.
+
+  - kind: FEEDBACK
+    title: Nomes que contam uma história
+    claim: OPINION
+    body: |
+      O compilador aceita `int x = 12;`, mas `int treinosNoMes = 12;` explica o que o número
+      significa. Em Java, a convenção é começar com letra minúscula e juntar palavras com
+      maiúsculas (`treinosNoMes`). Bons nomes economizam comentários.
+
+  - kind: SUMMARY
+    title: O que levar desta aula
+    claim: INTERPRETATION
+    body: |
+      - Variável = nome + tipo + valor.
+      - `int`, `double`, `boolean`, `char` (aspas simples) e `String` (aspas duplas).
+      - O compilador barra tipos errados e variáveis locais usadas sem valor.
+
+      **Pergunta de recuperação:** qual a diferença entre `'A'` e `"A"`?
+
+challenges:
+  - slug: qual-compila
+    format: BUG_HUNT
+    difficulty: EASY
+    objective: Reconhecer declarações válidas.
+    prompt: "Qual destas declarações compila?"
+    criteria: Combinar o tipo da variável com o valor e as aspas corretas.
+    hints:
+      - Texto usa aspas duplas; caractere único usa aspas simples.
+      - Números não levam aspas.
+    options:
+      - { key: a, text: "`int idade = \"30\";`", correct: false, explanation: "\"30\" com aspas é texto (String), não cabe em int." }
+      - { key: b, text: "`boolean ativo = \"sim\";`", correct: false, explanation: "boolean só aceita true ou false." }
+      - { key: c, text: "`char letra = \"A\";`", correct: false, explanation: "char usa aspas simples: 'A'." }
+      - { key: d, text: "`double altura = 1.75;`", correct: true, explanation: "Isso: número com casas decimais numa variável double." }
+    solution: "Só `double altura = 1.75;` compila. As outras misturam tipos: texto em int, texto em boolean e aspas duplas em char."
+    commonMistakes: "Colocar números entre aspas e trocar aspas simples por duplas."
+
+  - slug: tipos-do-cadastro
+    format: CONCEPT
+    difficulty: EASY
+    objective: Escolher tipos adequados.
+    prompt: "Um cadastro guarda: nome, idade em anos, altura em metros e se a pessoa está ativa. Quais tipos usar, nessa ordem?"
+    criteria: Associar texto, inteiro, decimal e verdadeiro/falso aos tipos certos.
+    hints:
+      - Altura tem casas decimais.
+      - 'A pergunta "está ativa?" só tem duas respostas.'
+    options:
+      - { key: a, text: "`String`, `int`, `double`, `boolean`", correct: true, explanation: "Exato: texto, inteiro, decimal e sim/não." }
+      - { key: b, text: "`String`, `double`, `int`, `String`", correct: false, explanation: "Idade em anos é inteira; altura tem decimais; ativo é sim/não (boolean)." }
+      - { key: c, text: "`char`, `int`, `int`, `boolean`", correct: false, explanation: "char guarda um único caractere, não um nome; altura perderia as decimais em int." }
+      - { key: d, text: "`String`, `int`, `double`, `String`", correct: false, explanation: "Funciona, mas \"sim\"/\"não\" como texto abre espaço para erros. boolean é o tipo feito para isso." }
+    solution: "`String nome`, `int idade`, `double altura`, `boolean ativo`."
+    commonMistakes: "Usar String para tudo ou int para valores com decimais."
+
+quiz:
+  - slug: tipo-texto
+    prompt: "Qual tipo guarda um texto como \"Brasil\"?"
+    explanation: "Texto é `String`, com aspas duplas."
+    options:
+      - { key: a, text: "`char`", correct: false }
+      - { key: b, text: "`String`", correct: true }
+      - { key: c, text: "`int`", correct: false }
+      - { key: d, text: "`boolean`", correct: false }
+  - slug: tipo-decimal
+    prompt: "Qual tipo guarda o preço 19.90?"
+    explanation: "Números com casas decimais usam `double`."
+    options:
+      - { key: a, text: "`int`", correct: false }
+      - { key: b, text: "`double`", correct: true }
+      - { key: c, text: "`boolean`", correct: false }
+      - { key: d, text: "`char`", correct: false }
+  - slug: valores-boolean
+    prompt: "Quais valores um `boolean` pode ter?"
+    explanation: "Apenas `true` ou `false`."
+    options:
+      - { key: a, text: "0 a 9", correct: false }
+      - { key: b, text: "`true` ou `false`", correct: true }
+      - { key: c, text: "Qualquer texto", correct: false }
+      - { key: d, text: "\"sim\" ou \"não\"", correct: false }
+  - slug: sem-valor
+    prompt: "`int x; System.out.println(x);` dentro de um método. O que acontece?"
+    explanation: "Erro de compilação: variável local precisa receber valor antes de ser usada."
+    options:
+      - { key: a, text: "Imprime 0", correct: false }
+      - { key: b, text: "Imprime null", correct: false }
+      - { key: c, text: "Erro de compilação", correct: true }
+      - { key: d, text: "Imprime um número aleatório", correct: false }

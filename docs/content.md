@@ -4,6 +4,7 @@ O conteúdo fica em `backend/src/main/resources/content/`:
 
 ```
 catalog.yaml                       trilhas e conceitos (com pré-requisitos e fontes do conceito)
+levels.yaml                        níveis: banco de questões da prova final e projeto
 sources.yaml                       todas as fontes citáveis
 missions/<trilha>/<missao>.yaml    uma missão por arquivo
 ```
@@ -65,6 +66,28 @@ Use `claim` para separar o que é **fato documentado** do que é **interpretaç�
 Cada desafio é usado por exatamente uma etapa. Prefira perguntas de aplicação e transferência a
 perguntas de memorização. Quando mais de uma resposta for tecnicamente válida, reformule (por exemplo,
 "qual **não** resolve?") para não marcar como errada uma resposta correta.
+
+## Questionário (fim de toda aula)
+
+```yaml
+level: nivel-1-primeiros-passos   # nível da aula
+quiz:                             # aula publicada: ao menos 3 questões
+  - slug: ...
+    prompt: ...
+    explanation: ...              # aparece na correção
+    options:                      # exatamente uma correta
+      - { key: a, text: ..., correct: true }
+```
+
+## Níveis (levels.yaml)
+
+Cada nível tem `passScore` (nota mínima da prova, de 0 a 10), `examQuestionCount` (questões sorteadas
+por prova), `exam` (banco de questões, no mínimo `examQuestionCount`; mais questões deixam as novas
+tentativas mais variadas) e `project` (`brief`, `requirements` e perguntas de `reflection`).
+
+Sequência: aulas (questionário entregue para concluir) → prova final (aprovação com `passScore`,
+pode refazer) → projeto (checklist completo, link do repositório e reflexão com ao menos 40
+caracteres por resposta) → próximo nível.
 
 ## Fontes
 

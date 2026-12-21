@@ -15,6 +15,85 @@ tracks:
   - { slug: comunicacao-senioridade, position: 13, title: Comunicação técnica e senioridade, description: "Documentos de design, revisão de código e influência técnica." }
 
 concepts:
+  - track: fundamentos
+    slug: programas-e-jvm
+    position: 1
+    title: Programas, compilação e JVM
+    summary: O que é um programa e como um arquivo .java vira algo que o computador executa.
+    sources: [java-tutorial-about, java-tutorial-hello]
+
+  - track: fundamentos
+    slug: variaveis-e-tipos
+    position: 2
+    title: Variáveis e tipos
+    summary: Como guardar valores com nome e tipo, e por que o tipo importa.
+    prerequisites:
+      - { concept: programas-e-jvm, strength: RECOMMENDED }
+    sources: [java-tutorial-variables, java-tutorial-datatypes]
+
+  - track: fundamentos
+    slug: operadores
+    position: 3
+    title: Operadores e expressões
+    summary: Contas, comparações e combinações lógicas, incluindo as armadilhas da divisão inteira.
+    prerequisites:
+      - { concept: variaveis-e-tipos, strength: REQUIRED }
+    sources: [java-tutorial-operators, java-tutorial-conditional-operators, jls-division]
+
+  - track: fundamentos
+    slug: decisoes
+    position: 4
+    title: Decisões com if e else
+    summary: Como o programa escolhe um caminho com base numa condição.
+    prerequisites:
+      - { concept: operadores, strength: REQUIRED }
+    sources: [java-tutorial-if]
+
+  - track: fundamentos
+    slug: repeticoes
+    position: 5
+    title: Repetições com while e for
+    summary: Como repetir instruções enquanto uma condição for verdadeira, sem cair em laços infinitos.
+    prerequisites:
+      - { concept: decisoes, strength: REQUIRED }
+    sources: [java-tutorial-while, java-tutorial-for]
+
+  - track: fundamentos
+    slug: metodos
+    position: 6
+    title: Métodos
+    summary: Como dar nome a um trecho de código, passar dados para ele e receber um resultado de volta.
+    prerequisites:
+      - { concept: repeticoes, strength: RECOMMENDED }
+    sources: [java-tutorial-methods, java-tutorial-return]
+
+  - track: fundamentos
+    slug: arrays
+    position: 7
+    title: Arrays
+    summary: Como guardar vários valores do mesmo tipo e percorrê-los com laços.
+    prerequisites:
+      - { concept: repeticoes, strength: REQUIRED }
+    sources: [java-tutorial-arrays, javadoc-aioobe]
+
+  - track: fundamentos
+    slug: strings
+    position: 8
+    title: Trabalhando com Strings
+    summary: Métodos úteis de String e por que comparar textos com == é uma armadilha.
+    prerequisites:
+      - { concept: metodos, strength: RECOMMENDED }
+    sources: [java-tutorial-strings, java-tutorial-compare-strings, jls-reference-equality]
+
+  - track: fundamentos
+    slug: classes-e-objetos
+    position: 9
+    title: Classes e objetos
+    summary: Como criar seus próprios tipos com atributos, construtores e métodos.
+    prerequisites:
+      - { concept: metodos, strength: REQUIRED }
+    sources: [java-tutorial-classes, java-tutorial-constructors, java-tutorial-object-creation]
+
   - track: bancos-de-dados
     slug: indices-btree
     position: 1

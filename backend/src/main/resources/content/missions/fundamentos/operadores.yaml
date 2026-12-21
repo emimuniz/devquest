@@ -1,0 +1,161 @@
+slug: fazendo-contas
+concept: operadores
+level: nivel-1-primeiros-passos
+title: Fazendo contas e comparações
+objective: Usar operadores aritméticos, de comparação e lógicos, evitando a armadilha da divisão inteira.
+estimatedMinutes: 15
+difficulty: EASY
+position: 1
+status: PUBLISHED
+references: [java-tutorial-operators, java-tutorial-conditional-operators, jls-division]
+
+steps:
+  - kind: CURIOSITY
+    title: A média que deu errado
+    claim: HYPOTHETICAL
+    body: |
+      Um programa calcula a média de duas notas inteiras:
+
+      ```java
+      int nota1 = 7;
+      int nota2 = 8;
+      System.out.println((nota1 + nota2) / 2);
+      ```
+
+      A média de 7 e 8 é 7,5, mas o programa mostra **7**. **Pense:** de onde sumiu o ,5?
+
+  - kind: EXPLANATION
+    title: Operadores aritméticos e de texto
+    claim: FACT
+    sources: [java-tutorial-operators]
+    body: |
+      | Operador | Faz | Exemplo | Resultado |
+      |---|---|---|---|
+      | `+` | soma | `3 + 2` | `5` |
+      | `-` | subtração | `3 - 2` | `1` |
+      | `*` | multiplicação | `3 * 2` | `6` |
+      | `/` | divisão | `7.0 / 2` | `3.5` |
+      | `%` | resto da divisão | `7 % 2` | `1` |
+
+      Com texto de um dos lados, `+` **concatena** (junta): `"Nota: " + 8` vira `"Nota: 8"`.
+
+  - kind: INTERNALS
+    title: Divisão inteira, comparações e lógica
+    claim: FACT
+    sources: [jls-division, java-tutorial-conditional-operators]
+    body: |
+      **Divisão entre inteiros descarta a parte decimal:** `15 / 2` dá `7`, porque o resultado é
+      arredondado em direção a zero. Se um dos lados for `double`, a conta é decimal:
+
+      ```java
+      System.out.println(15 / 2);    // 7
+      System.out.println(15 / 2.0);  // 7.5
+      ```
+
+      **Comparações** produzem `boolean`: `==` (igual), `!=` (diferente), `>`, `<`, `>=`, `<=`.
+
+      **Operadores lógicos** combinam condições: `&&` (E: as duas verdadeiras), `||` (OU: pelo
+      menos uma verdadeira) e `!` (NÃO: inverte).
+
+      ```java
+      boolean podeEntrar = idade >= 18 && temIngresso;
+      ```
+
+  - kind: EXPERIMENT
+    title: "Previsão: quanto dá 7 / 2?"
+    claim: HYPOTHETICAL
+    challenge: sete-dividido-por-dois
+    body: Lembre da média que deu errado.
+
+  - kind: CHALLENGE
+    title: "Desafio: par ou ímpar?"
+    claim: HYPOTHETICAL
+    challenge: par-ou-impar
+    body: Use o operador certo para testar se um número é par.
+
+  - kind: FEEDBACK
+    title: Corrigindo a média
+    claim: INTERPRETATION
+    sources: [jls-division]
+    body: |
+      Para a média do começo da aula dar 7,5, basta um dos lados ser decimal:
+      `(nota1 + nota2) / 2.0`. Outra opção é guardar as notas como `double` desde o início.
+
+      O `%` aparece mais do que parece: par ou ímpar, "a cada 3 itens", ciclos de dias da semana...
+
+  - kind: SUMMARY
+    title: O que levar desta aula
+    claim: INTERPRETATION
+    body: |
+      - `/` entre inteiros descarta a parte decimal; use um `double` quando precisar de decimais.
+      - `%` dá o resto: `n % 2 == 0` testa se `n` é par.
+      - Comparações viram `boolean`; `&&`, `||` e `!` combinam condições.
+
+      **Pergunta de recuperação:** por que `(7 + 8) / 2` dá 7 em Java?
+
+challenges:
+  - slug: sete-dividido-por-dois
+    format: CODE_OUTPUT
+    difficulty: EASY
+    objective: Prever o resultado da divisão inteira.
+    prompt: "O que `System.out.println(7 / 2);` imprime?"
+    criteria: Saber que a divisão entre inteiros descarta a parte decimal.
+    hints:
+      - 7 e 2 são inteiros (int).
+    options:
+      - { key: a, text: "3.5", correct: false, explanation: "Seria 3.5 se um dos lados fosse double, como 7.0 / 2." }
+      - { key: b, text: "3", correct: true, explanation: "Isso. Entre inteiros, a parte decimal é descartada." }
+      - { key: c, text: "4", correct: false, explanation: "Não há arredondamento para cima: o resultado vai em direção a zero." }
+      - { key: d, text: "1", correct: false, explanation: "1 seria o resto (7 % 2), não a divisão." }
+    solution: "Imprime `3`. Para obter 3.5, escreva `7 / 2.0` ou `7.0 / 2`."
+    commonMistakes: "Esperar 3.5 ou achar que o resultado arredonda para 4."
+
+  - slug: par-ou-impar
+    format: CONCEPT
+    difficulty: EASY
+    objective: Usar o operador de resto.
+    prompt: "Qual expressão é `true` exatamente quando `numero` é par?"
+    criteria: Usar % para obter o resto da divisão por 2.
+    hints:
+      - Números pares divididos por 2 não deixam sobra.
+    options:
+      - { key: a, text: "`numero / 2 == 0`", correct: false, explanation: "Isso só é verdade para 0 e 1 (divisão inteira), não para todo par." }
+      - { key: b, text: "`numero % 2 == 0`", correct: true, explanation: "Exato: resto 0 na divisão por 2 significa par." }
+      - { key: c, text: "`numero % 2 == 1`", correct: false, explanation: "Isso identifica ímpares (positivos)." }
+      - { key: d, text: "`numero == 2`", correct: false, explanation: "Só é verdade para o número 2." }
+    solution: "`numero % 2 == 0`: o resto da divisão por 2 é zero para todo número par."
+    commonMistakes: "Confundir `/` (divisão) com `%` (resto)."
+
+quiz:
+  - slug: quinze-por-quatro
+    prompt: "Quanto vale `15 / 4` em Java (ambos int)?"
+    explanation: "A divisão inteira descarta a parte decimal: 3."
+    options:
+      - { key: a, text: "3.75", correct: false }
+      - { key: b, text: "3", correct: true }
+      - { key: c, text: "4", correct: false }
+      - { key: d, text: "3.0", correct: false }
+  - slug: resto-dez-tres
+    prompt: "Quanto vale `10 % 3`?"
+    explanation: "10 dividido por 3 dá 3 e sobra 1."
+    options:
+      - { key: a, text: "3", correct: false }
+      - { key: b, text: "1", correct: true }
+      - { key: c, text: "0", correct: false }
+      - { key: d, text: "3.33", correct: false }
+  - slug: ou-logico
+    prompt: "Quanto vale `false || true`?"
+    explanation: "`||` é verdadeiro quando pelo menos um lado é verdadeiro."
+    options:
+      - { key: a, text: "`true`", correct: true }
+      - { key: b, text: "`false`", correct: false }
+      - { key: c, text: "Erro de compilação", correct: false }
+      - { key: d, text: "`1`", correct: false }
+  - slug: concatena
+    prompt: "O que `\"Total: \" + 2 + 3` produz?"
+    explanation: "Da esquerda para a direita: \"Total: \" + 2 vira \"Total: 2\", e depois + 3 vira \"Total: 23\"."
+    options:
+      - { key: a, text: "\"Total: 5\"", correct: false }
+      - { key: b, text: "\"Total: 23\"", correct: true }
+      - { key: c, text: "Erro de compilação", correct: false }
+      - { key: d, text: "\"Total: 2 + 3\"", correct: false }
