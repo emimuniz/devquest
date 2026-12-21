@@ -8,24 +8,29 @@ export function GameCanvas({ bridge }: { bridge: GameBridge }) {
   const container = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    if (!container.current) return
-    const game = new Phaser.Game({
-      type: Phaser.AUTO,
-      parent: container.current,
-      pixelArt: true,
-      roundPixels: true,
-      backgroundColor: '#2e5d34',
-      scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
-      physics: { default: 'arcade' },
-      // A primeira cena da lista é a que começa; as outras são abertas pelas portas.
-      scene: [WORLDS[START_WORLD], ...Object.values(WORLDS).filter((w) => w.id !== START_WORLD)].map(
-        (world) => new WorldScene(world, bridge),
-      ),
+    const parent = container.current
+    if (!parent) return
+    // No StrictMode a montagem de verificação termina antes do primeiro quadro.
+    // Evita dois canvases e coordenadas de toque deslocadas pela altura do primeiro.
+    let game: Phaser.Game | undefined
+    const boot = requestAnimationFrame(() => {
+      game = new Phaser.Game({
+        type: Phaser.CANVAS,
+        parent,
+        pixelArt: true,
+        roundPixels: true,
+        backgroundColor: '#2e5d34',
+        scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
+        physics: { default: 'arcade' },
+        // A primeira cena da lista é a que começa; as outras são abertas pelas portas.
+        scene: [WORLDS[START_WORLD], ...Object.values(WORLDS).filter((w) => w.id !== START_WORLD)].map(
+          (world) => new WorldScene(world, bridge),
+        ),
+      })
     })
     return () => {
-      // Destruir antes do boot não tem efeito no Phaser; nesse caso, espera ficar pronto.
-      if (game.isBooted) game.destroy(true)
-      else game.events.once(Phaser.Core.Events.READY, () => game.destroy(true))
+      cancelAnimationFrame(boot)
+      game?.destroy(true)
     }
   }, [bridge])
 

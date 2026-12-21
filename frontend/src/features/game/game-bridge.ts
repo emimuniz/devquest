@@ -1,4 +1,4 @@
-import type { PlacedInteractable } from './world/map'
+import type { PlacedInteractable, WorldId } from './world/map'
 
 type Listener<T> = (value: T) => void
 
@@ -30,6 +30,18 @@ export class GameBridge {
   readonly location = new Channel<string>()
   /** Botão de ação dos controles de toque (equivale a apertar E). */
   readonly action = new Channel<void>()
+  readonly walkToDoor = new Channel<WorldId>()
+  overlayOpen = false
+  companion: 'pi' | 'gold' | null = null
+  setOverlayOpen(open: boolean) {
+    this.overlayOpen = open
+    this.paused.emit(open)
+  }
+
+  setCompanion(value: GameBridge['companion']) {
+    this.companion = value
+  }
+
   /** Direção do direcional de toque, de -1 a 1 em cada eixo; lida a cada quadro pela cena. */
   readonly stick = { x: 0, y: 0 }
 }

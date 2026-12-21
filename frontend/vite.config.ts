@@ -10,7 +10,12 @@ export default defineConfig({
     alias: { '@': path.resolve(import.meta.dirname, './src') },
   },
   build: {
-    // O motor do jogo (Phaser) fica num chunk próprio, carregado só na rota /jogo.
+    // Permite reaproveitar o motor em cache quando só o conteúdo da escola muda.
+    rolldownOptions: {
+      output: {
+        codeSplitting: { groups: [{ name: 'phaser', test: /node_modules[\\/]phaser[\\/]/ }] },
+      },
+    },
     chunkSizeWarningLimit: 1500,
   },
   server: {

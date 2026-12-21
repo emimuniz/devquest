@@ -1,12 +1,14 @@
-import type { Building, CharacterLook } from '../world/map'
+import { canvas, painter, seeded, type Painter } from './pixels'
+import { tree, shrub, bookshelf, fountain } from './garden'
+import type { CharacterLook } from '../world/map'
 
 /**
- * Arte provisória desenhada por código, original. Para trocar por arte desenhada à mão, basta
+ * Arte pixelada desenhada por código, original. Para trocar por arte desenhada à mão, basta
  * registrar as mesmas chaves de textura a partir de imagens (ver registerArt na cena).
  */
 export const TILE_SIZE = 16
-export const CHARACTER_WIDTH = 16
-export const CHARACTER_HEIGHT = 24
+export const CHARACTER_WIDTH = 20
+export const CHARACTER_HEIGHT = 26
 
 /** Quadros dos personagens: [parado, passo 1, passo 2] por direção. */
 export const CHARACTER_FRAMES = { down: [0, 1, 2], up: [3, 4, 5], side: [6, 7, 8] } as const
@@ -15,7 +17,7 @@ export const CHARACTER_FRAMES = { down: [0, 1, 2], up: [3, 4, 5], side: [6, 7, 8
 export const GROUND = { GRASS: [0, 1, 2], PATH: 3, FLOOR: 4, WALL: 5, WALL_TOP: 6, VOID: 7, RUG: 8 } as const
 const GROUND_COUNT = 9
 
-const OUTLINE = '#2b2238'
+const OUTLINE = '#38253c'
 
 const C = {
   grass: '#7fbf5f',
@@ -25,35 +27,20 @@ const C = {
   path: '#ead6ac',
   pathEdge: '#cfb184',
   pathDot: '#dcc296',
-  water: '#4aa3d8',
+  water: '#46cad9',
   waterLight: '#8fd3f2',
-  waterDeep: '#3184bb',
+  waterDeep: '#46cad9',
   foam: '#e8f8ff',
-  stone: '#b9b2a8',
-  stoneDark: '#8f877e',
   leaf: '#4c9a52',
   leafDark: '#357843',
   leafLight: '#78c062',
-  leafShine: '#a5dc7c',
   trunk: '#7a4f2e',
-  trunkDark: '#563420',
   wood: '#a8774c',
   woodDark: '#7d5534',
   woodLight: '#c79664',
-  roofRed: '#c4583c',
-  roofRedDark: '#923f2b',
   roofRedLight: '#dd7d55',
-  roofTeal: '#3f8590',
-  roofTealDark: '#2c626b',
-  roofTealLight: '#5fa7ad',
-  facade: '#f3e4c6',
-  facadeShade: '#dcc59c',
   timber: '#8a5a3a',
-  windowLit: '#ffd98a',
   windowGlow: '#fff1c4',
-  door: '#7a4a2a',
-  doorDark: '#5b3520',
-  brass: '#e8c060',
   floor: '#c99a64',
   floorLine: '#b0844f',
   floorLight: '#d8ac76',
@@ -61,10 +48,9 @@ const C = {
   wainscot: '#9b6b45',
   wainscotDark: '#7d5436',
   wallTop: '#6b4a3a',
-  void: '#241b2e',
-  rug: '#9c4f5c',
-  rugLight: '#c0717a',
-  rugBorder: '#e7c27a',
+  void: '#152738',
+  rug: '#386773',
+  rugLight: '#58938e',
   chalk: '#2f5d47',
   chalkLine: '#e9f3ea',
   screen: '#1e2733',
@@ -75,39 +61,6 @@ const C = {
   metal: '#4b4f5c',
   lantern: '#ffd27a',
   petal: ['#f28b8b', '#f5d066', '#ffffff', '#c39bf0'],
-}
-
-type Painter = {
-  rect: (x: number, y: number, w: number, h: number, color: string) => void
-  px: (x: number, y: number, color: string) => void
-  ellipse: (cx: number, cy: number, rx: number, ry: number, color: string) => void
-}
-
-function canvas(width: number, height: number) {
-  const element = document.createElement('canvas')
-  element.width = width
-  element.height = height
-  const context = element.getContext('2d')
-  if (!context) throw new Error('Canvas 2D indisponível')
-  context.imageSmoothingEnabled = false
-  return { element, context }
-}
-
-function painter(context: CanvasRenderingContext2D, ox = 0, oy = 0): Painter {
-  const rect = (x: number, y: number, w: number, h: number, color: string) => {
-    context.fillStyle = color
-    context.fillRect(ox + x, oy + y, w, h)
-  }
-  return {
-    rect,
-    px: (x, y, color) => rect(x, y, 1, 1, color),
-    ellipse: (cx, cy, rx, ry, color) => {
-      for (let y = -ry; y <= ry; y++) {
-        const half = Math.round(rx * Math.sqrt(Math.max(0, 1 - (y * y) / (ry * ry))))
-        rect(cx - half, cy + y, half * 2 + 1, 1, color)
-      }
-    },
-  }
 }
 
 /** Contorno de 1 pixel em volta do que foi desenhado numa região. */
@@ -125,15 +78,6 @@ function outline(context: CanvasRenderingContext2D, x: number, y: number, w: num
   }
   context.fillStyle = OUTLINE
   for (const [px, py] of edges) context.fillRect(x + px, y + py, 1, 1)
-}
-
-function seeded(seed: number) {
-  return () => {
-    seed = (seed + 0x6d2b79f5) | 0
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
-  }
 }
 
 /** Escolha estável por posição (variação da grama, tipo de árvore...). */
@@ -208,62 +152,52 @@ export function createGroundTileset(): HTMLCanvasElement {
 
 // ---------------------------------------------------------------- objetos
 
-type Art = { key: string; width: number; height: number; frames?: number; draw: (p: Painter, frame: number) => void; outlined?: boolean }
+type Art = {
+  key: string
+  width: number
+  height: number
+  frames?: number
+  draw: (p: Painter, frame: number) => void
+  outlined?: boolean
+}
 
 const PROPS: Art[] = [
-  {
-    key: 'tree-round',
-    width: 32,
-    height: 40,
+  ...(['oak', 'pine', 'bloom', 'lime'] as const).map((kind, i) => ({
+    key: kind,
+    width: 54,
+    height: 58,
+    draw: (p: Painter) => tree(p, i),
+  })),
+  { key: 'bush', width: 22, height: 17, draw: (p) => shrub(p, 11, 10, 9, 67) },
+  ...['pi', 'gold'].map((key) => ({
+    key,
+    width: 14,
+    height: 14,
     outlined: true,
+    draw(p: Painter) {
+      const shell = key === 'gold' ? '#ffb638' : '#56ddd5'
+      p.rect(6, 2, 2, 4, OUTLINE)
+      p.rect(6, 1, 2, 2, '#fffdb3')
+      p.rect(2, 5, 10, 6, shell)
+      p.rect(3, 4, 8, 8, shell)
+      p.rect(3, 6, 8, 4, '#21364a')
+      p.rect(4, 4, 5, 1, '#fffde2')
+      p.rect(5, 7, 1, 2, '#e2ffff')
+      p.rect(8, 7, 1, 2, '#e2ffff')
+      p.rect(6, 12, 2, 1, '#ff744a')
+    },
+  })),
+  {
+    key: 'petal',
+    width: 4,
+    height: 3,
     draw: (p) => {
-      p.rect(13, 28, 6, 11, C.trunk)
-      p.rect(13, 28, 2, 11, C.trunkDark)
-      p.rect(11, 37, 10, 2, C.trunk)
-      p.ellipse(16, 15, 13, 12, C.leafDark)
-      p.ellipse(15, 13, 12, 10, C.leaf)
-      p.ellipse(11, 9, 6, 4, C.leafLight)
-      p.ellipse(20, 17, 5, 3, C.leafLight)
-      p.rect(9, 7, 3, 2, C.leafShine)
-      p.rect(19, 14, 2, 1, C.leafShine)
-      p.ellipse(16, 24, 10, 3, C.leafDark)
+      p.rect(0, 1, 3, 2, '#ff96a3')
+      p.rect(1, 0, 3, 2, '#ffd0c1')
     },
   },
-  {
-    key: 'tree-tall',
-    width: 32,
-    height: 40,
-    outlined: true,
-    draw: (p) => {
-      p.rect(14, 30, 4, 9, C.trunk)
-      p.rect(14, 30, 1, 9, C.trunkDark)
-      for (const [y, rx] of [
-        [26, 11],
-        [19, 9],
-        [12, 7],
-        [6, 4],
-      ] as const) {
-        p.ellipse(16, y, rx, 5, C.leafDark)
-        p.ellipse(15, y - 1, rx - 1, 4, C.leaf)
-        p.rect(16 - rx + 3, y - 3, 3, 1, C.leafLight)
-      }
-      p.rect(15, 1, 2, 2, C.leafLight)
-    },
-  },
-  {
-    key: 'bush',
-    width: 16,
-    height: 16,
-    outlined: true,
-    draw: (p) => {
-      p.ellipse(8, 10, 7, 5, C.leafDark)
-      p.ellipse(7, 9, 6, 4, C.leaf)
-      p.rect(4, 7, 3, 1, C.leafLight)
-      p.px(10, 9, C.petal[0])
-      p.px(5, 11, C.petal[0])
-      p.px(12, 11, C.petal[0])
-    },
-  },
+  { key: 'shelf', width: 16, height: 26, draw: bookshelf },
+  { key: 'fountain', width: 52, height: 48, frames: 4, draw: fountain },
   {
     key: 'lamp',
     width: 16,
@@ -365,6 +299,9 @@ const PROPS: Art[] = [
       p.rect(6, 5, 5, 1, C.code2)
       p.rect(5, 6, 3, 1, C.code3)
       p.rect(7, 9, 2, 1, C.metal)
+      p.rect(3, 11, 9, 2, '#35293d')
+      p.rect(4, 11, 7, 1, '#f2c588')
+      p.rect(13, 11, 2, 1, '#ffe3a2')
     },
   },
   {
@@ -443,133 +380,88 @@ export function createPropArt(): GeneratedArt[] {
   return art
 }
 
-// ---------------------------------------------------------------- prédios
-
-/** Fachada vista de frente: telhado de telhas, paredes claras com madeira, janelas acesas e porta. */
-export function createBuildingCanvas(building: Building): HTMLCanvasElement {
-  const width = building.width * TILE_SIZE
-  const height = building.height * TILE_SIZE
-  const { element, context } = canvas(width + 4, height + 2)
-  const p = painter(context, 2, 0)
-  const roof =
-    building.style === 'school'
-      ? { base: C.roofRed, dark: C.roofRedDark, light: C.roofRedLight }
-      : { base: C.roofTeal, dark: C.roofTealDark, light: C.roofTealLight }
-  const roofHeight = Math.round(height * 0.5)
-
-  // Parede
-  p.rect(0, roofHeight - 2, width, height - roofHeight + 2, C.facade)
-  p.rect(0, height - 4, width, 4, C.facadeShade)
-  for (let x = 0; x < width; x += 24) p.rect(x, roofHeight, 2, height - roofHeight, C.timber)
-  p.rect(width - 2, roofHeight, 2, height - roofHeight, C.timber)
-  p.rect(0, roofHeight + 1, width, 2, C.timber)
-
-  // Telhado com fileiras de telhas e beiral
-  const eave = painter(context, 0, 0)
-  eave.rect(0, roofHeight - 4, width + 4, 4, roof.dark)
-  for (let y = 2; y < roofHeight - 4; y += 4) {
-    const inset = Math.max(0, Math.round((roofHeight - 4 - y) / 6))
-    p.rect(inset, y, width - inset * 2, 4, roof.base)
-    p.rect(inset, y + 3, width - inset * 2, 1, roof.dark)
-    for (let x = inset + ((y / 4) % 2) * 3; x < width - inset; x += 6) p.rect(x, y, 1, 3, roof.dark)
-  }
-  p.rect(4, 0, width - 8, 3, roof.light)
-
-  // Janelas acesas, evitando as colunas de porta
-  const doorColumns = new Set(building.doors.map((d) => d.x - building.x))
-  const windowY = roofHeight + 6
-  for (let column = 0; column < building.width; column++) {
-    if (doorColumns.has(column) || column % 2 === 0) continue
-    const x = column * TILE_SIZE + 2
-    p.rect(x - 1, windowY - 1, 14, 12, C.timber)
-    p.rect(x, windowY, 12, 10, C.windowLit)
-    p.rect(x, windowY, 12, 3, C.windowGlow)
-    p.rect(x + 5, windowY, 2, 10, C.timber)
-    p.rect(x, windowY + 4, 12, 1, C.timber)
-    p.rect(x - 2, windowY + 10, 16, 2, C.woodDark)
-  }
-
-  for (const door of building.doors) {
-    const x = (door.x - building.x) * TILE_SIZE
-    p.rect(x, height - 22, 16, 22, C.timber)
-    p.rect(x + 2, height - 20, 12, 20, C.door)
-    p.rect(x + 2, height - 20, 12, 2, C.doorDark)
-    p.rect(x + 7, height - 18, 1, 18, C.doorDark)
-    p.px(x + 11, height - 9, C.brass)
-    p.rect(x - 2, height - 28, 20, 5, C.wood)
-    p.rect(x, height - 26, 16, 1, C.woodDark)
-  }
-
-  if (building.style === 'lab') {
-    // Em obras: porta fechada com fita de isolamento.
-    const x = Math.floor(building.width / 2) * TILE_SIZE
-    p.rect(x + 2, height - 20, 12, 20, C.door)
-    for (let i = 0; i < 16; i += 4) {
-      p.rect(x + i, height - 14, 2, 3, '#f2c94c')
-      p.rect(x + i + 2, height - 14, 2, 3, '#2b2238')
-    }
-  }
-  return element
-}
-
-// ---------------------------------------------------------------- personagens
-
 type Direction = 'down' | 'up' | 'side'
 
 function drawCharacter(p: Painter, look: CharacterLook, direction: Direction, step: 0 | 1 | 2) {
-  const leftLift = step === 1 ? 1 : 0
-  const rightLift = step === 2 ? 1 : 0
-  const arm = step === 0 ? 0 : step === 1 ? -1 : 1
-  const shoe = '#3a2f3f'
-  const blush = '#f0a2a2'
-
-  if (direction === 'side') {
-    p.rect(6, 19 - leftLift, 2, 3, look.pants)
-    p.rect(8, 19 - rightLift, 2, 3, look.pants)
-    p.rect(6, 22 - leftLift, 3, 1, shoe)
-    p.rect(8, 22 - rightLift, 3, 1, shoe)
-    p.rect(5, 12, 6, 8, look.shirt)
-    p.rect(7, 13 + arm, 2, 5, look.shirt)
-    p.rect(7, 17 + arm, 2, 1, look.skin)
-    p.ellipse(8, 7, 5, 5, look.skin)
-    p.rect(3, 2, 7, 6, look.hair)
-    p.ellipse(7, 4, 5, 3, look.hair)
-    p.rect(3, 7, 3, 4, look.hair)
-    p.rect(10, 7, 1, 2, '#2b2238')
-    p.px(10, 7, '#ffffff')
-    p.px(11, 10, blush)
+  const { shirt, hair, skin, pants, style } = look
+  const side = direction === 'side'
+  const back = direction === 'up'
+  const stride = step === 1 ? 1 : step === 2 ? -1 : 0
+  const y = stride ? -1 : 0
+  const ink = '#35243d'
+  const gold = '#ffcb63'
+  const cream = '#fff1cc'
+  if (style === 'robot') {
+    p.rect(9, 3, 2, 5, ink)
+    p.ellipse(10, 3, 2, 2, shirt)
+    p.rect(4, 6, 12, 10, skin)
+    p.rect(3, 7, 14, 8, skin)
+    p.rect(2, 9, 16, 4, hair)
+    p.rect(4, 8, 12, 6, ink)
+    for (const x of [6, 12]) p.rect(x, 9, 2, 4, shirt)
+    p.rect(6, 16, 8, 6, hair)
+    p.rect(7, 16, 6, 4, shirt)
+    p.rect(9, 17, 2, 2, cream)
+    for (const x of [3, 14]) p.rect(x, 17, 3, 4, skin)
+    p.rect(8, 22, 4, 2, gold)
     return
   }
-
-  p.rect(5, 19 - leftLift, 3, 3, look.pants)
-  p.rect(8, 19 - rightLift, 3, 3, look.pants)
-  p.rect(5, 22 - leftLift, 3, 1, shoe)
-  p.rect(8, 22 - rightLift, 3, 1, shoe)
-  p.rect(4, 12, 8, 8, look.shirt)
-  p.rect(3, 13 + arm, 1, 5, look.shirt)
-  p.rect(12, 13 - arm, 1, 5, look.shirt)
-  p.px(3, 18 + arm, look.skin)
-  p.px(12, 18 - arm, look.skin)
-  p.ellipse(8, 7, 5, 5, look.skin)
-
-  if (direction === 'up') {
-    p.ellipse(8, 6, 5, 5, look.hair)
-    p.rect(3, 6, 10, 5, look.hair)
-    return
+  for (const i of [-1, 1]) {
+    const x = 8 + i * (side ? 1 + stride : 2)
+    const lift = stride === i ? 1 : 0
+    p.rect(x, 19 + y, 4, 5 - lift, pants)
+    p.rect(x, 22 - lift, 4, 2, ink)
+    p.rect(x + 1, 23 - lift, 3, 1, cream)
+    const arm = side ? 9 - stride * 2 : i === -1 ? 4 : 13
+    p.rect(arm, 15 + y + stride * i, 3, 4, shirt)
+    p.rect(arm, 19 + y + stride * i, 3, 2, skin)
   }
-
-  p.ellipse(8, 4, 5, 3, look.hair)
-  p.rect(3, 3, 2, 7, look.hair)
-  p.rect(11, 3, 2, 7, look.hair)
-  p.rect(5, 5, 6, 1, look.hair)
-  p.rect(6, 8, 1, 2, '#2b2238')
-  p.rect(9, 8, 1, 2, '#2b2238')
-  p.px(6, 8, '#ffffff')
-  p.px(9, 8, '#ffffff')
-  p.px(5, 10, blush)
-  p.px(10, 10, blush)
-  p.px(4, 13, look.shirt)
-  p.rect(7, 12, 2, 1, '#ffffff')
+  p.rect(6, 13 + y, 8, 8, shirt)
+  p.rect(6, 19 + y, 8, 2, '#382a4644')
+  p.rect(9, 15 + y, 2, 4, cream)
+  if (style === 'cap') {
+    const x = side ? 3 : 6
+    p.rect(x, 15 + y, back ? 8 : 3, 6, '#723d36')
+    p.rect(x + 1, 15 + y, back ? 6 : 2, 4, '#c86a35')
+    p.rect(x + 1, 18 + y, 2, 1, gold)
+    if (!side && !back) p.rect(12, 15 + y, 1, 5, '#723d36')
+  }
+  p.ellipse(10, 9 + y, 7, 6, hair)
+  if (!back) {
+    p.rect(5 + Number(side) * 3, 8 + y, side ? 9 : 10, 6, skin)
+    p.rect(7 + Number(side) * 3, 13 + y, 6, 2, skin)
+    p.rect(5, 8 + y, 4, 2, hair)
+    p.rect(8, 8 + y, 3, 1, hair)
+    p.rect(4, 8 + y, side ? 5 : 2, 4, hair)
+    if (!side) p.rect(14, 8 + y, 2, 3, hair)
+    for (const x of side ? [14] : [7, 12]) {
+      p.rect(x, 10 + y, 2, 3, ink)
+      p.px(x, 10 + y, '#ffffff')
+      p.rect(x - 1, 13 + y, 2, 1, '#ea8465')
+      if (style === 'glasses') {
+        p.rect(x - 1, 12 + y, 4, 1, ink)
+        p.rect(x - 1, 10 + y, 4, 1, ink)
+      }
+    }
+    if (style === 'beard') {
+      p.rect(6, 13, 9, 2, hair)
+      p.rect(8, 14, 5, 2, hair)
+      p.rect(9, 13, 2, 1, ink)
+    }
+  }
+  p.rect(6, 5 + y, 4, 1, '#ffffff55')
+  if (style === 'bun') {
+    p.ellipse(6, 4, 4, 3, hair)
+    p.rect(4, 6, 5, 1, gold)
+    p.rect(3, 6, 2, 3, cream)
+  }
+  if (style === 'cap') {
+    p.ellipse(10, 6 + y, 6, 4, '#c43d37')
+    p.rect(6, 3 + y, 7, 2, '#ff7553')
+    p.rect(4, 5 + y, 12, 2, '#ed4a39')
+    p.rect(side ? 9 : 3, 7 + y, side ? 10 : 14, 1, '#8b3540')
+    if (!back) p.rect(side ? 13 : 9, 5 + y, 3, 2, cream)
+  }
 }
 
 /** 9 quadros: baixo, cima e lado (virado para a direita), cada um parado e com dois passos. */
@@ -589,9 +481,9 @@ export function createCharacterCanvas(look: CharacterLook): HTMLCanvasElement {
 /** Rosto para o retrato no diálogo (recorte da cabeça, de frente). */
 export function createPortraitDataUrl(look: CharacterLook): string | undefined {
   try {
-    const { element, context } = canvas(CHARACTER_WIDTH, 14)
+    const { element, context } = canvas(CHARACTER_WIDTH, 16)
     drawCharacter(painter(context), look, 'down', 0)
-    outline(context, 0, 0, CHARACTER_WIDTH, 14)
+    outline(context, 0, 0, CHARACTER_WIDTH, 16)
     return element.toDataURL()
   } catch {
     // Sem canvas (por exemplo, em testes): o diálogo aparece sem retrato.

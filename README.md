@@ -1,15 +1,25 @@
 # DevQuest
 
-Plataforma gamificada para estudar engenharia de software em missões curtas, com revisão espaçada,
-professor de IA e estudo em dupla.
+Explore uma escola em pixel art e aprenda programação em aulas curtas. A jornada passa por
+primeiros passos em Java, métodos, arrays e objetos, e bancos de dados relacionais. Cada aula
+tem um questionário. Para avançar de nível, alcance nota 7 na prova e entregue o projeto.
 
-> **A plataforma é uma escola explorável.** Depois de entrar, você está na Escola Técnica: fale com a Profª Helena
-> (ou use o botão "Aula de hoje") para abrir a aula num caderno. Setas/WASD para andar, E ou Espaço para interagir;
-> no celular, direcional e balão na tela. Ficha do aluno e sair ficam na barra superior.
->
-> **Estado atual:** jornada em níveis. Nível 1 (Java do zero, 5 aulas) e Nível 2 (Bancos de dados, 3 aulas), cada
-> aula com questionário e nota, prova final por nível (nota mínima 7) e projeto para passar de nível. A revisão
-> espaçada (2.4) é a próxima entrega. Veja [docs/backlog.md](docs/backlog.md).
+## Como jogar
+
+- Clique ou toque no chão, numa pessoa ou num prédio para caminhar até lá. Também dá para
+  andar com as setas ou WASD e interagir com E ou Espaço. No celular, use o direcional e o balão.
+- Na escola do relógio, fale com a professora Helena ou use **Aula de hoje**. Ao sair, o caderno
+  guarda sua etapa no servidor. O boletim mostra o progresso da jornada.
+- No jardim, pratique lógica com Luna e SQL com Bia. No laboratório de telhado azul, Ravi
+  ensina arrays. Bit desafia você com laços e Ada com métodos. **Duelos** abre os cinco treinos
+  sem precisar andar pelo mapa.
+- Cada partida sorteia três das quatro perguntas do rival. Acerte duas para vencer e desbloquear
+  o robô Pí. Vença os cinco rivais para obter o Pí dourado. Confira as explicações, reveja os
+  erros e tente outra vez. Em **Duelos**, você também pode dispensar ou chamar o companheiro.
+
+Os recordes de treino ficam no armazenamento local do navegador, separados por conta.
+Eles não são sincronizados entre dispositivos e não alteram o boletim. Limpar os dados do site
+apaga esses recordes. A progressão acadêmica continua no PostgreSQL.
 
 ## Stack
 
@@ -45,7 +55,7 @@ cd frontend && npm install && npm run dev  # app em http://localhost:5173 (proxy
 ```
 
 Na subida, o backend roda as migrations do Flyway e importa o conteúdo curado de
-`backend/src/main/resources/content` (13 trilhas e 3 missões de Bancos de dados). Conteúdo inválido
+`backend/src/main/resources/content` (12 missões em três níveis). Conteúdo inválido
 impede a subida, com a lista de problemas no log. Veja [docs/content.md](docs/content.md).
 
 ## Testes

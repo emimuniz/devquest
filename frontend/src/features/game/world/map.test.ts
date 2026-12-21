@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { findNearby, isWalkable, parseWorld, portalEntered, portalNearby, TILE, type Point, type WorldMap } from './map'
+import {
+  findNearby,
+  isWalkable,
+  parseWorld,
+  portalEntered,
+  portalNearby,
+  routeTo,
+  TILE,
+  type Point,
+  type WorldMap,
+} from './map'
 import { WORLDS, START_WORLD } from './worlds'
 
 /** Casas alcançáveis andando a partir de um ponto. */
@@ -43,7 +53,10 @@ describe.each(Object.values(WORLDS))('mundo $id', (definition) => {
     for (const [id, spawn] of Object.entries(world.spawns)) {
       const walkable = reachable(world, spawn)
       for (const item of world.interactables) {
-        expect(neighbours(item).some((n) => walkable.has(n)), `${item.id} inalcançável a partir de ${id}`).toBe(true)
+        expect(
+          neighbours(item).some((n) => walkable.has(n)),
+          `${item.id} inalcançável a partir de ${id}`,
+        ).toBe(true)
       }
       for (const portal of world.portals) {
         expect(walkable.has(`${portal.x},${portal.y}`), `porta (${portal.x},${portal.y}) a partir de ${id}`).toBe(true)
@@ -70,7 +83,7 @@ describe('mundos da escola', () => {
     const school = patio.buildings.find((b) => b.style === 'school')!
     expect(school).toMatchObject({ x: 3, y: 2, width: 9, height: 5 })
     expect(school.doors).toEqual([{ x: 7, y: 6 }])
-    expect(patio.buildings.find((b) => b.style === 'lab')?.doors).toEqual([])
+    expect(patio.buildings.find((b) => b.style === 'lab')?.doors).toEqual([{ x: 24, y: 6 }])
   })
 
   it('has the teacher in the classroom offering the lesson of the day', () => {
@@ -80,7 +93,12 @@ describe('mundos da escola', () => {
 })
 
 describe('parseWorld', () => {
-  const base = { id: 'patio' as const, location: 'Teste', defaultSpawn: 'inicio', markers: { '@': { type: 'spawn' as const, ground: TILE.GRASS, id: 'inicio' } } }
+  const base = {
+    id: 'patio' as const,
+    location: 'Teste',
+    defaultSpawn: 'inicio',
+    markers: { '@': { type: 'spawn' as const, ground: TILE.GRASS, id: 'inicio' } },
+  }
 
   it('rejects rows with different widths', () => {
     expect(() => parseWorld({ ...base, rows: ['..@', '..'] })).toThrow(/colunas/)
@@ -127,5 +145,29 @@ describe('findNearby and doors', () => {
   it('offers a nearby door to enter with E', () => {
     expect(portalNearby(world, { x: 6.6, y: 0 })?.label).toBe('Sala')
     expect(portalNearby(world, { x: 5, y: 0 })).toBeUndefined()
+  })
+})
+
+describe.each(Object.values(WORLDS))('caminhada por clique em $id', (definition) => {
+  const world = parseWorld(definition)
+  it('reaches every door and stops next to every person without entering another door', () => {
+    for (const start of Object.values(world.spawns)) {
+      for (const target of [...world.portals, ...world.interactables]) {
+        const talk = 'kind' in target
+        const route = routeTo(world, start, target, talk)
+        expect(route[0]).toEqual(start)
+        const end = route.at(-1)!
+        expect(Math.abs(end.x - target.x) + Math.abs(end.y - target.y)).toBe(talk ? 1 : 0)
+        for (const [i, point] of route.entries()) {
+          expect(isWalkable(world, point)).toBe(true)
+          if (i) expect(neighbours(route[i - 1])).toContain(point.x + ',' + point.y)
+          if (talk || point !== end) expect(portalEntered(world, point)).toBeUndefined()
+        }
+      }
+    }
+  })
+
+  it('ignores clicks outside the walkable area', () => {
+    expect(routeTo(world, world.spawns[definition.defaultSpawn], { x: -1, y: -1 })).toEqual([])
   })
 })
