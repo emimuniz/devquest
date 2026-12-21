@@ -157,6 +157,7 @@ describe.each(Object.values(WORLDS))('caminhada por clique em $id', (definition)
         const route = routeTo(world, start, target, talk)
         expect(route[0]).toEqual(start)
         const end = route.at(-1)!
+        if ('kind' in target && target.kind === 'npc') expect(end.y).toBe(target.y)
         expect(Math.abs(end.x - target.x) + Math.abs(end.y - target.y)).toBe(talk ? 1 : 0)
         for (const [i, point] of route.entries()) {
           expect(isWalkable(world, point)).toBe(true)

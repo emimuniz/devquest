@@ -45,7 +45,7 @@ const PATIO: WorldDefinition = {
     '2': npc({
       id: 'zeca',
       name: 'Zeca, zelador',
-      look: { hair: '#bab4ac', shirt: '#d07832', pants: '#3d4a5c', skin: '#e0b48c', style: 'beard' },
+      look: 'zeca',
       lines: [
         'Opa! Cuido do jardim e ajudo quem se perde por aqui. Clique numa porta ou vá até ela com as setas.',
         'O prédio do relógio é a escola. Lá a professora Helena cuida das suas aulas, provas e projetos.',
@@ -56,7 +56,7 @@ const PATIO: WorldDefinition = {
       id: 'bia',
       name: 'Bia, colega',
       duel: 'sql',
-      look: { hair: '#b9433b', shirt: '#9750b4', pants: '#34495e', skin: '#ffd5a7', style: 'bun' },
+      look: 'bia',
       lines: [
         'Preciso organizar os livros da escola. Duvido que você acerte mais consultas SQL do que eu! Vamos jogar?',
       ],
@@ -65,7 +65,7 @@ const PATIO: WorldDefinition = {
       id: 'luna',
       name: 'Profª Luna',
       duel: 'logic',
-      look: { hair: '#443464', shirt: '#ca4254', pants: '#403260', skin: '#b96c43', style: 'bun' },
+      look: 'luna',
       lines: [
         'Dou aula de lógica aqui no jardim. Para descobrir o que um programa faz, acompanhe o valor de cada variável, linha por linha.',
         'Se eu tinha duas sementes e plantei uma, sobraram quantas? Agora vamos fazer o mesmo raciocínio em Java.',
@@ -114,7 +114,7 @@ const SALA_BANCOS: WorldDefinition = {
         id: 'helena',
         name: 'Profª Helena',
         action: 'today-mission',
-        look: { hair: '#4a2f22', shirt: '#2f6f73', pants: '#3a3046', skin: '#c68a5e', style: 'glasses' },
+        look: 'helena',
         lines: [
           'Boas-vindas à escola! Vamos de Java até bancos de dados, uma aula por vez.',
           'Abra seu caderno e investigue por que cada solução funciona. Dá para voltar depois de onde parou.',
@@ -150,7 +150,7 @@ const LAB: WorldDefinition = {
         id: 'ravi',
         name: 'Prof. Ravi',
         duel: 'arrays',
-        look: { hair: '#352944', shirt: '#3879bf', pants: '#31315b', skin: '#975b38', style: 'beard' },
+        look: 'ravi',
         lines: [
           'Construí estes robôs para praticar Java. À esquerda, Bit treina repetições. À direita, Ada explora métodos.',
           'Meu desafio é sobre arrays. Imagine uma estante com três nichos numerados a partir de zero. O último tem o número 2. Vamos testar?',
@@ -163,7 +163,7 @@ const LAB: WorldDefinition = {
         id: 'bit',
         name: 'Bit',
         duel: 'loops',
-        look: { hair: '#315561', shirt: '#23cfc4', pants: '#3a3046', skin: '#e7e5bf', style: 'robot' },
+        look: 'bit',
         lines: [
           'Bip! Meus motores rodam em laços. Conte quantas vezes cada bloco roda antes de eu perder um parafuso.',
         ],
@@ -175,7 +175,7 @@ const LAB: WorldDefinition = {
         id: 'ada',
         name: 'Ada',
         duel: 'methods',
-        look: { hair: '#583770', shirt: '#ee7898', pants: '#3a3046', skin: '#e7e5bf', style: 'robot' },
+        look: 'ada',
         lines: ['Meu sensor lê métodos de Java. Será que você consegue prever o retorno deles antes de mim?'],
       },
       TILE.FLOOR,

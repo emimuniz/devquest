@@ -1,18 +1,11 @@
-import { canvas, painter, seeded, type Painter } from './pixels'
+import { canvas, painter, outline, seeded, type Painter } from './pixels'
 import { tree, shrub, bookshelf, fountain } from './garden'
-import type { CharacterLook } from '../world/map'
 
 /**
  * Arte pixelada desenhada por código, original. Para trocar por arte desenhada à mão, basta
  * registrar as mesmas chaves de textura a partir de imagens (ver registerArt na cena).
  */
 export const TILE_SIZE = 16
-export const CHARACTER_WIDTH = 20
-export const CHARACTER_HEIGHT = 26
-
-/** Quadros dos personagens: [parado, passo 1, passo 2] por direção. */
-export const CHARACTER_FRAMES = { down: [0, 1, 2], up: [3, 4, 5], side: [6, 7, 8] } as const
-
 /** Índices do tileset de chão. */
 export const GROUND = { GRASS: [0, 1, 2], PATH: 3, FLOOR: 4, WALL: 5, WALL_TOP: 6, VOID: 7, RUG: 8 } as const
 const GROUND_COUNT = 9
@@ -61,23 +54,6 @@ const C = {
   metal: '#4b4f5c',
   lantern: '#ffd27a',
   petal: ['#f28b8b', '#f5d066', '#ffffff', '#c39bf0'],
-}
-
-/** Contorno de 1 pixel em volta do que foi desenhado numa região. */
-function outline(context: CanvasRenderingContext2D, x: number, y: number, w: number, h: number) {
-  const image = context.getImageData(x, y, w, h)
-  const { data } = image
-  const opaque = (px: number, py: number) => px >= 0 && py >= 0 && px < w && py < h && data[(py * w + px) * 4 + 3] > 0
-  const edges: [number, number][] = []
-  for (let py = 0; py < h; py++) {
-    for (let px = 0; px < w; px++) {
-      if (!opaque(px, py) && (opaque(px - 1, py) || opaque(px + 1, py) || opaque(px, py - 1) || opaque(px, py + 1))) {
-        edges.push([px, py])
-      }
-    }
-  }
-  context.fillStyle = OUTLINE
-  for (const [px, py] of edges) context.fillRect(x + px, y + py, 1, 1)
 }
 
 /** Escolha estável por posição (variação da grama, tipo de árvore...). */
@@ -177,13 +153,17 @@ const PROPS: Art[] = [
     draw(p: Painter) {
       const shell = key === 'gold' ? '#ffb638' : '#56ddd5'
       p.rect(6, 2, 2, 4, OUTLINE)
-      p.rect(6, 1, 2, 2, '#fffdb3')
+      p.rect(6, 1, 2, 2, shell)
+      p.px(6, 1, '#fffdb3')
+      p.rect(1, 7, 12, 3, shell)
       p.rect(2, 5, 10, 6, shell)
       p.rect(3, 4, 8, 8, shell)
-      p.rect(3, 6, 8, 4, '#21364a')
+      p.rect(3, 10, 8, 2, key === 'gold' ? '#ce6329' : '#3b92ac')
+      p.rect(3, 6, 8, 5, '#21364a')
       p.rect(4, 4, 5, 1, '#fffde2')
       p.rect(5, 7, 1, 2, '#e2ffff')
       p.rect(8, 7, 1, 2, '#e2ffff')
+      p.rect(6, 9, 2, 1, shell)
       p.rect(6, 12, 2, 1, '#ff744a')
     },
   })),
@@ -370,7 +350,7 @@ export function createPropArt(): GeneratedArt[] {
     const { element, context } = canvas(width * frames, height)
     for (let frame = 0; frame < frames; frame++) {
       draw(painter(context, frame * width, 0), frame)
-      if (outlined) outline(context, frame * width, 0, width, height)
+      if (outlined) outline(context, frame * width, 0, width, height, OUTLINE)
     }
     return { key, canvas: element, frameWidth: frames > 1 ? width : undefined, frames }
   })
@@ -378,115 +358,4 @@ export function createPropArt(): GeneratedArt[] {
   art.push({ key: 'mote', canvas: glow(6, 'rgba(255, 246, 200, 0.95)'), frames: 1, frameWidth: undefined })
   art.push({ key: 'shadow', canvas: shadow(), frames: 1, frameWidth: undefined })
   return art
-}
-
-type Direction = 'down' | 'up' | 'side'
-
-function drawCharacter(p: Painter, look: CharacterLook, direction: Direction, step: 0 | 1 | 2) {
-  const { shirt, hair, skin, pants, style } = look
-  const side = direction === 'side'
-  const back = direction === 'up'
-  const stride = step === 1 ? 1 : step === 2 ? -1 : 0
-  const y = stride ? -1 : 0
-  const ink = '#35243d'
-  const gold = '#ffcb63'
-  const cream = '#fff1cc'
-  if (style === 'robot') {
-    p.rect(9, 3, 2, 5, ink)
-    p.ellipse(10, 3, 2, 2, shirt)
-    p.rect(4, 6, 12, 10, skin)
-    p.rect(3, 7, 14, 8, skin)
-    p.rect(2, 9, 16, 4, hair)
-    p.rect(4, 8, 12, 6, ink)
-    for (const x of [6, 12]) p.rect(x, 9, 2, 4, shirt)
-    p.rect(6, 16, 8, 6, hair)
-    p.rect(7, 16, 6, 4, shirt)
-    p.rect(9, 17, 2, 2, cream)
-    for (const x of [3, 14]) p.rect(x, 17, 3, 4, skin)
-    p.rect(8, 22, 4, 2, gold)
-    return
-  }
-  for (const i of [-1, 1]) {
-    const x = 8 + i * (side ? 1 + stride : 2)
-    const lift = stride === i ? 1 : 0
-    p.rect(x, 19 + y, 4, 5 - lift, pants)
-    p.rect(x, 22 - lift, 4, 2, ink)
-    p.rect(x + 1, 23 - lift, 3, 1, cream)
-    const arm = side ? 9 - stride * 2 : i === -1 ? 4 : 13
-    p.rect(arm, 15 + y + stride * i, 3, 4, shirt)
-    p.rect(arm, 19 + y + stride * i, 3, 2, skin)
-  }
-  p.rect(6, 13 + y, 8, 8, shirt)
-  p.rect(6, 19 + y, 8, 2, '#382a4644')
-  p.rect(9, 15 + y, 2, 4, cream)
-  if (style === 'cap') {
-    const x = side ? 3 : 6
-    p.rect(x, 15 + y, back ? 8 : 3, 6, '#723d36')
-    p.rect(x + 1, 15 + y, back ? 6 : 2, 4, '#c86a35')
-    p.rect(x + 1, 18 + y, 2, 1, gold)
-    if (!side && !back) p.rect(12, 15 + y, 1, 5, '#723d36')
-  }
-  p.ellipse(10, 9 + y, 7, 6, hair)
-  if (!back) {
-    p.rect(5 + Number(side) * 3, 8 + y, side ? 9 : 10, 6, skin)
-    p.rect(7 + Number(side) * 3, 13 + y, 6, 2, skin)
-    p.rect(5, 8 + y, 4, 2, hair)
-    p.rect(8, 8 + y, 3, 1, hair)
-    p.rect(4, 8 + y, side ? 5 : 2, 4, hair)
-    if (!side) p.rect(14, 8 + y, 2, 3, hair)
-    for (const x of side ? [14] : [7, 12]) {
-      p.rect(x, 10 + y, 2, 3, ink)
-      p.px(x, 10 + y, '#ffffff')
-      p.rect(x - 1, 13 + y, 2, 1, '#ea8465')
-      if (style === 'glasses') {
-        p.rect(x - 1, 12 + y, 4, 1, ink)
-        p.rect(x - 1, 10 + y, 4, 1, ink)
-      }
-    }
-    if (style === 'beard') {
-      p.rect(6, 13, 9, 2, hair)
-      p.rect(8, 14, 5, 2, hair)
-      p.rect(9, 13, 2, 1, ink)
-    }
-  }
-  p.rect(6, 5 + y, 4, 1, '#ffffff55')
-  if (style === 'bun') {
-    p.ellipse(6, 4, 4, 3, hair)
-    p.rect(4, 6, 5, 1, gold)
-    p.rect(3, 6, 2, 3, cream)
-  }
-  if (style === 'cap') {
-    p.ellipse(10, 6 + y, 6, 4, '#c43d37')
-    p.rect(6, 3 + y, 7, 2, '#ff7553')
-    p.rect(4, 5 + y, 12, 2, '#ed4a39')
-    p.rect(side ? 9 : 3, 7 + y, side ? 10 : 14, 1, '#8b3540')
-    if (!back) p.rect(side ? 13 : 9, 5 + y, 3, 2, cream)
-  }
-}
-
-/** 9 quadros: baixo, cima e lado (virado para a direita), cada um parado e com dois passos. */
-export function createCharacterCanvas(look: CharacterLook): HTMLCanvasElement {
-  const { element, context } = canvas(CHARACTER_WIDTH * 9, CHARACTER_HEIGHT)
-  const directions: Direction[] = ['down', 'up', 'side']
-  directions.forEach((direction, d) => {
-    ;([0, 1, 2] as const).forEach((step) => {
-      const frame = d * 3 + step
-      drawCharacter(painter(context, frame * CHARACTER_WIDTH, 0), look, direction, step)
-      outline(context, frame * CHARACTER_WIDTH, 0, CHARACTER_WIDTH, CHARACTER_HEIGHT)
-    })
-  })
-  return element
-}
-
-/** Rosto para o retrato no diálogo (recorte da cabeça, de frente). */
-export function createPortraitDataUrl(look: CharacterLook): string | undefined {
-  try {
-    const { element, context } = canvas(CHARACTER_WIDTH, 16)
-    drawCharacter(painter(context), look, 'down', 0)
-    outline(context, 0, 0, CHARACTER_WIDTH, 16)
-    return element.toDataURL()
-  } catch {
-    // Sem canvas (por exemplo, em testes): o diálogo aparece sem retrato.
-    return undefined
-  }
 }

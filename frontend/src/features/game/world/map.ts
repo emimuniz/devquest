@@ -59,13 +59,7 @@ const LEGEND: Record<string, TileId> = {
 
 export type WorldId = 'patio' | 'sala-bancos' | 'laboratorio'
 
-export type CharacterLook = {
-  hair: string
-  shirt: string
-  pants: string
-  skin: string
-  style?: 'beard' | 'bun' | 'robot' | 'glasses' | 'cap'
-}
+export type CharacterLook = 'player' | 'zeca' | 'luna' | 'bia' | 'helena' | 'ravi' | 'bit' | 'ada'
 
 export type Interactable = {
   id: string
@@ -254,13 +248,17 @@ export function routeTo(world: WorldMap, from: Point, target: Point, talk = fals
   const previous = new Map<Point, Point>()
   const key = (p: Point) => p.y * world.width + p.x
   const seen = new Set([key(start)])
+  // Em conversas, prefira chegar de lado para não encobrir o rosto do personagem.
+  let end: Point | undefined
   for (const current of queue) {
     const { x, y } = current
     const distance = Math.abs(x - target.x) + Math.abs(y - target.y)
     if (distance === (talk ? 1 : 0)) {
-      const route: Point[] = []
-      for (let step: Point | undefined = current; step; step = previous.get(step)) route.unshift(step)
-      return route
+      if (y === target.y) {
+        end = current
+        break
+      }
+      end ??= current
     }
     for (const next of [
       { x: x + 1, y },
@@ -275,5 +273,7 @@ export function routeTo(world: WorldMap, from: Point, target: Point, talk = fals
       seen.add(key(next))
     }
   }
-  return []
+  const route: Point[] = []
+  for (let step = end; step; step = previous.get(step)) route.unshift(step)
+  return route
 }

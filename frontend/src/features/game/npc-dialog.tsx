@@ -4,7 +4,7 @@ import { MissionMeta } from '@/features/missions/mission-meta'
 import { useStartMission } from '@/features/missions/use-start-mission'
 import { api } from '@/lib/api'
 import type { Today } from '@/lib/types'
-import { createPortraitDataUrl } from './phaser/textures'
+import { createPortraitDataUrl } from './phaser/characters'
 import type { Overlay } from './overlay'
 import type { Interactable } from './world/map'
 

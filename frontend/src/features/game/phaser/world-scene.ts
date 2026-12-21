@@ -5,6 +5,7 @@ import * as Phaser from 'phaser'
 import type { GameBridge } from '../game-bridge'
 import {
   findNearby,
+  isWalkable,
   parseWorld,
   routeTo,
   type Point,
@@ -24,6 +25,8 @@ import {
   CHARACTER_HEIGHT,
   CHARACTER_WIDTH,
   createCharacterCanvas,
+} from './characters'
+import {
   createGroundTileset,
   createPropArt,
   GROUND,
@@ -31,13 +34,10 @@ import {
   variant,
 } from './textures'
 
-const PLAYER_LOOK: CharacterLook = {
-  hair: '#482c31',
-  shirt: '#238099',
-  pants: '#2f3e5c',
-  skin: '#ffbf80',
-  style: 'cap',
+function labelHeight(look?: CharacterLook) {
+  return look === 'bit' || look === 'ada' ? CHARACTER_HEIGHT - 6 : CHARACTER_HEIGHT + 3
 }
+
 const SPEED = 75
 /** Objetos e personagens ficam acima do chão e das sombras, ordenados pela base (y). */
 const DEPTH_BASE = 1000
@@ -157,7 +157,9 @@ export class WorldScene extends Phaser.Scene {
       .fillTriangle(-4, 1, 4, 1, 0, 5)
       .setDepth(9500)
     const pointToPlayer = () => {
-      arrow.setPosition(this.player.x, this.player.y - 37 + Math.round(1.4 * Math.sin(this.time.now / 310)))
+      arrow.setVisible(!this.isPaused)
+      const bob = Math.round(1.4 * Math.sin(this.time.now / 310))
+      arrow.setPosition(this.player.x, this.player.y - CHARACTER_HEIGHT - 8 + bob)
     }
     this.events.on('update', pointToPlayer)
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off('update', pointToPlayer))
@@ -249,7 +251,11 @@ export class WorldScene extends Phaser.Scene {
         if (!this.route.length) {
           const target = this.destination
           this.cancelRoute()
-          if (target) this.bridge.interact.emit(target)
+          if (target) {
+            this.facing = target.x > next.x ? 'right' : target.x < next.x ? 'left' : target.y > next.y ? 'down' : 'up'
+            direction.set(0, 0)
+            this.bridge.interact.emit(target)
+          }
         }
       }
     } else {
@@ -275,7 +281,7 @@ export class WorldScene extends Phaser.Scene {
     }
     if (nearby) {
       const [x, y] = feet(nearby)
-      this.prompt.setPosition(x, y - CHARACTER_HEIGHT - 16).setVisible(nearby.kind === 'npc' && !this.touch)
+      this.prompt.setPosition(x, y - labelHeight(nearby.look) - 13).setVisible(nearby.kind === 'npc' && !this.touch && !this.isPaused)
     } else {
       this.prompt.setVisible(false)
     }
@@ -308,7 +314,7 @@ export class WorldScene extends Phaser.Scene {
     if (this.isPaused || this.leaving) return
     const npc = this.world.interactables.find((item) => {
       const [fx, fy] = feet(item)
-      return Math.abs(x - fx) < 12 && y >= fy - 38 && y <= fy + 3
+      return Math.abs(x - fx) < CHARACTER_WIDTH / 2 && y >= fy - CHARACTER_HEIGHT - 12 && y <= fy + 3
     })
     const building = this.world.buildings.find(
       (b) => x >= b.x * 16 && x < (b.x + b.width) * 16 && y >= b.y * 16 - 12 && y < (b.y + b.height) * 16,
@@ -319,6 +325,15 @@ export class WorldScene extends Phaser.Scene {
     if (portalEntered(this.world, target)) this.doorsArmed = true
     this.route = routeTo(this.world, from, target, !!npc)
     if (!this.route.length) return
+    const end = this.route.at(-1)!
+    if (npc?.kind === 'npc' && end.y === npc.y) {
+      // Alguns pixels de folga para a aba do boné e os penteados, ainda ao alcance de E.
+      const side = end.x - npc.x
+      const beyond = { x: end.x + side, y: end.y }
+      if (isWalkable(this.world, beyond) && !portalEntered(this.world, beyond)) {
+        this.route.push({ x: end.x + (side * 7) / TILE_SIZE, y: end.y })
+      }
+    }
     this.destination = npc
     this.cursor.setPosition(target.x * 16 + 8, target.y * 16 + 14).setVisible(true)
   }
@@ -353,6 +368,7 @@ export class WorldScene extends Phaser.Scene {
     const keyboard = this.input.keyboard
     if (!keyboard || !this.player?.body) return
     if (paused) {
+      this.prompt.setVisible(false)
       this.cancelRoute()
       this.bridge.stick.x = this.bridge.stick.y = 0
       this.player.setVelocity(0, 0)
@@ -528,10 +544,10 @@ export class WorldScene extends Phaser.Scene {
       sprite.setOrigin(0.5, 1).setDepth(DEPTH_BASE + y)
       sprite.refreshBody()
       const body = sprite.body as Phaser.Physics.Arcade.StaticBody
-      body.setSize(14, 11).setOffset(3, CHARACTER_HEIGHT - 11)
+      body.setSize(14, 11).setOffset((CHARACTER_WIDTH - 14) / 2, CHARACTER_HEIGHT - 11)
       const tag = npc.name.split(',')[0]
       this.add
-        .text(x, y - 28, tag, {
+        .text(x, y - labelHeight(npc.look), tag, {
           fontFamily: 'sans-serif',
           fontStyle: 'bold',
           fontSize: this.world.id === 'patio' ? '7px' : this.scale.width < 640 ? '7px' : '5px',
@@ -542,10 +558,18 @@ export class WorldScene extends Phaser.Scene {
         .setResolution(4)
         .setOrigin(0.5, 1)
         .setDepth(9000)
-      // Respiração: um leve sobe e desce.
+      this.time.addEvent({
+        delay: 2900 + variant(npc.x, npc.y, 17) * 105,
+        loop: true,
+        callback: () => {
+          sprite.setFrame(1)
+          this.time.delayedCall(130, () => sprite.setFrame(0))
+        },
+      })
+      const robot = npc.look === 'bit' || npc.look === 'ada'
       this.tweens.add({
         targets: sprite,
-        scaleY: { from: 1, to: 1.04 },
+        ...(robot ? { y: y - 3 } : { scaleY: 1.025 }),
         duration: 1100 + variant(npc.x, npc.y, 5) * 120,
         yoyo: true,
         repeat: -1,
@@ -673,14 +697,15 @@ function registerArt(scene: Phaser.Scene, world: WorldMap) {
     })
   }
 
-  const characters: [string, CharacterLook][] = [['player', PLAYER_LOOK]]
+  const characters: [string, CharacterLook][] = [['player', 'player']]
   for (const item of world.interactables) {
     if (item.look) characters.push([`npc-${item.id}`, item.look])
   }
   for (const [key, look] of characters) {
     if (textures.exists(key)) continue
-    const texture = textures.addCanvas(key, createCharacterCanvas(look))
-    for (let frame = 0; frame < 9; frame++) {
+    const sheet = createCharacterCanvas(look)
+    const texture = textures.addCanvas(key, sheet)
+    for (let frame = 0; frame < sheet.width / CHARACTER_WIDTH; frame++) {
       texture?.add(frame, 0, frame * CHARACTER_WIDTH, 0, CHARACTER_WIDTH, CHARACTER_HEIGHT)
     }
   }

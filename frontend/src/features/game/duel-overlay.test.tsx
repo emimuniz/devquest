@@ -8,7 +8,7 @@ import { useClub } from './use-club'
 import { WORLDS } from './world/worlds'
 
 vi.mock('@/features/auth/use-me', () => ({ useMe: () => ({ data: { id: 'test' } }) }))
-vi.mock('./phaser/textures', () => ({ createPortraitDataUrl: () => undefined }))
+vi.mock('./phaser/characters', () => ({ createPortraitDataUrl: () => undefined }))
 
 afterEach(() => {
   localStorage.clear()

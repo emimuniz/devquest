@@ -39,3 +39,20 @@ export function seeded(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296
   }
 }
+
+/** Contorno de 1 pixel em volta do que foi desenhado numa região. */
+export function outline(context: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, color: string) {
+  const image = context.getImageData(x, y, w, h)
+  const { data } = image
+  const opaque = (px: number, py: number) => px >= 0 && py >= 0 && px < w && py < h && data[(py * w + px) * 4 + 3] > 0
+  const edges: [number, number][] = []
+  for (let py = 0; py < h; py++) {
+    for (let px = 0; px < w; px++) {
+      if (!opaque(px, py) && (opaque(px - 1, py) || opaque(px + 1, py) || opaque(px, py - 1) || opaque(px, py + 1))) {
+        edges.push([px, py])
+      }
+    }
+  }
+  context.fillStyle = color
+  for (const [px, py] of edges) context.fillRect(x + px, y + py, 1, 1)
+}

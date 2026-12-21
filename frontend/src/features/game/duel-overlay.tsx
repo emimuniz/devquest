@@ -3,7 +3,7 @@ import { Check, ChevronRight, Crown, Lightbulb, RotateCcw, Star, Swords, X } fro
 import { rivals, type Club } from './use-club'
 import { deal, DUELS, type DuelId } from './duels'
 import { GameOverlay } from './game-overlay'
-import { createPortraitDataUrl } from './phaser/textures'
+import { createPortraitDataUrl } from './phaser/characters'
 
 const action =
   'inline-flex items-center justify-center gap-2 rounded-lg bg-[#186562] px-4 py-2.5 text-sm font-bold text-white hover:bg-[#194445]'
