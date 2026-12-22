@@ -1,4 +1,3 @@
-import { ArrowUpLeft, ArrowUpRight } from 'lucide-react'
 import { useClub, rivals } from './use-club'
 import { DuelOverlay } from './duel-overlay'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -27,7 +26,7 @@ export default function GamePage() {
   const [focused, setFocused] = useState<PlacedInteractable>()
   const [talkingTo, setTalkingTo] = useState<PlacedInteractable>()
   const [overlay, setOverlay] = useState<Overlay>()
-  const [location, setLocation] = useState(WORLDS[START_WORLD].location)
+  const [worldId, setLocation] = useState<keyof typeof WORLDS>(START_WORLD)
   const overlayOpen = talkingTo !== undefined || overlay !== undefined
 
   useEffect(() => {
@@ -46,8 +45,8 @@ export default function GamePage() {
   }, [bridge, overlayOpen])
 
   useEffect(() => {
-    bridge.setCompanion(!club.following || !club.wins ? null : club.wins === rivals.length ? 'gold' : 'pi')
-  }, [bridge, club.following, club.wins])
+    bridge.setClub(club.victories, club.following, rivals.length)
+  }, [bridge, club.following, club.victories])
 
   const closeDialog = useCallback(() => setTalkingTo(undefined), [])
   const closeOverlay = useCallback(() => setOverlay(undefined), [])
@@ -56,7 +55,9 @@ export default function GamePage() {
     setOverlay(next)
   }, [])
 
-  const outdoors = location === WORLDS.patio.location
+  const world = WORLDS[worldId]
+  const outdoors = !!world.buildings
+  const doors = Object.values(world.markers).filter((m) => m.type === 'portal')
   const action = touch ? 'toque no balão' : 'aperte E'
   const verb = { npc: 'falar com', sign: 'ler a placa:', door: 'entrar em' }
   const hint = focused
@@ -70,7 +71,7 @@ export default function GamePage() {
   return (
     <div className="flex h-svh flex-col bg-[#1d3b22]">
       <div inert={overlayOpen}>
-        <GameHud location={location} onOpen={open} />
+        <GameHud location={world.location} onOpen={open} />
       </div>
       <main className="relative flex-1 overflow-hidden">
         <GameErrorBoundary>
@@ -80,23 +81,21 @@ export default function GamePage() {
           <>
             <nav
               aria-label="Caminhar até"
-              className={
-                'pointer-events-none absolute inset-x-3 top-3 flex justify-between gap-2 text-sm font-bold text-[#fff5ce] [&>button]:pointer-events-auto [&>button]:rounded-xl [&>button]:border-2 [&>button]:border-[#f1c070] [&>button]:bg-[#183843]/95 [&>button]:px-3 [&>button]:py-2 [&>button]:shadow-lg hover:[&>button]:bg-[#29635f] ' +
-                (outdoors ? 'md:hidden' : '')
-              }
+              className="pointer-events-none absolute inset-x-2 top-2 flex flex-wrap justify-center gap-1 sm:top-3 sm:gap-2 lg:right-auto lg:left-4 lg:flex-col"
             >
-              {outdoors ? (
-                <>
-                  <button onClick={() => bridge.walkToDoor.emit('sala-bancos')}>
-                    <ArrowUpLeft className="inline size-4" aria-hidden /> Escola
-                  </button>
-                  <button onClick={() => bridge.walkToDoor.emit('laboratorio')}>
-                    Laboratório <ArrowUpRight className="inline size-4" aria-hidden />
-                  </button>
-                </>
-              ) : (
-                <button onClick={() => bridge.walkToDoor.emit('patio')}>← Pátio</button>
-              )}
+              {doors.map((door) => (
+                <button
+                  key={door.to}
+                  onClick={() => bridge.walkToDoor.emit(door.to)}
+                  className="pointer-events-auto rounded-xl border-2 border-[#f1c070] bg-[#183843]/95 px-2 py-2 text-xs font-bold text-[#fff5ce] shadow-md hover:bg-[#29635f] sm:px-4 sm:text-sm"
+                >
+                  {door.to === 'vila' && outdoors
+                    ? '↓ Vila do Sul'
+                    : door.to === 'patio' || door.to === 'vila'
+                      ? '← ' + door.label
+                      : door.label}
+                </button>
+              ))}
             </nav>
             <p
               aria-live="polite"

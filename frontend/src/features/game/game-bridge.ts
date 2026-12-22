@@ -1,3 +1,4 @@
+import type { DuelId } from './duels'
 import type { PlacedInteractable, WorldId } from './world/map'
 
 type Listener<T> = (value: T) => void
@@ -26,20 +27,26 @@ export class GameBridge {
   readonly focus = new Channel<PlacedInteractable | undefined>()
   readonly interact = new Channel<PlacedInteractable>()
   readonly paused = new Channel<boolean>()
-  /** Nome do lugar atual (pátio, sala...), exibido na barra. */
-  readonly location = new Channel<string>()
+  /** Identificador do mapa ativo. */
+  readonly location = new Channel<WorldId>()
   /** Botão de ação dos controles de toque (equivale a apertar E). */
   readonly action = new Channel<void>()
   readonly walkToDoor = new Channel<WorldId>()
   overlayOpen = false
+  readonly scoresChanged = new Channel<void>()
+  victories = new Set<DuelId>()
+  starTrail = false
   companion: 'pi' | 'gold' | null = null
   setOverlayOpen(open: boolean) {
     this.overlayOpen = open
     this.paused.emit(open)
   }
 
-  setCompanion(value: GameBridge['companion']) {
-    this.companion = value
+  setClub(victories: DuelId[], following: boolean, rivalCount: number) {
+    this.victories = new Set(victories)
+    this.starTrail = victories.length === rivalCount
+    this.companion = !following || !victories.length ? null : victories.length >= 5 ? 'gold' : 'pi'
+    this.scoresChanged.emit()
   }
 
   /** Direção do direcional de toque, de -1 a 1 em cada eixo; lida a cada quadro pela cena. */

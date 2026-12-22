@@ -1,3 +1,5 @@
+import { canvas, painter } from './pixels'
+import { shops, emblem, mural } from './village'
 import type Phaser from 'phaser'
 import { TILE, type WorldMap } from '../world/map'
 import { TILE_SIZE } from './textures'
@@ -18,7 +20,8 @@ export function decorateRoom(scene: Phaser.Scene, world: WorldMap) {
   const ink = 0x4d2836
   const brass = 0xffc14d
   const cream = 0xfff7b1
-  const accent = lab ? 0x197482 : 0xb94144
+  const shop = world.id === 'atelie' || world.id === 'pomar' || world.id === 'correio' ? world.id : undefined
+  const accent = shop ? parseInt(shops[shop][2].slice(1), 16) : lab ? 0x197482 : 0xb94144
   // Luz das janelas sobre o assoalho.
   for (const x of [34, width - 46]) {
     for (let j = 0; j < 33; j++) {
@@ -44,6 +47,27 @@ export function decorateRoom(scene: Phaser.Scene, world: WorldMap) {
       .fillRect(x + 5, 24, 2, 10)
       .fillRect(x + 2, 28, 8, 2)
     g.fillStyle(brass).fillRect(x + 4, 27, 4, 4)
+  }
+  if (shop) {
+    const key = 'emblem-' + shop
+    if (!scene.textures.exists(key)) {
+      const { element, context } = canvas(32, 32)
+      emblem(painter(context), shop, 16, 16)
+      scene.textures.addCanvas(key, element)
+    }
+    const wall = 'mural-' + shop
+    if (!scene.textures.exists(wall)) {
+      const { element, context } = canvas(94, 29)
+      mural(painter(context), shop)
+      scene.textures.addCanvas(wall, element)
+    }
+    scene.add.image(center, 32, wall).setDepth(3)
+    for (const x of [56, 200]) {
+      scene.add
+        .image(x, 80, key)
+        .setDepth(1000 + 96 + 1)
+        .setScale(0.6)
+    }
   }
   if (lab) {
     g.fillStyle(ink).fillRect(center - 47, 20, 94, 25)
@@ -88,6 +112,7 @@ export function decorateRoom(scene: Phaser.Scene, world: WorldMap) {
       if (tile !== TILE.RUG) return
       const x = i * 16
       const y = j * 16
+      if (shop) g.fillStyle(accent, 0.85).fillRect(x, y, 16, 16)
       g.fillStyle(0xfac365)
       if (row[i - 1] !== TILE.RUG) g.fillRect(x + 1, y, 1, 16)
       if (row[i + 1] !== TILE.RUG) g.fillRect(x + 14, y, 1, 16)

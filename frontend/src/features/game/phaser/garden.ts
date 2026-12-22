@@ -1,3 +1,4 @@
+import { river } from './village'
 import { canvas, painter, seeded, type Painter } from './pixels'
 import { TILE, type WorldMap } from '../world/map'
 
@@ -190,6 +191,10 @@ export function lawn(world: WorldMap) {
       }
     }),
   )
+  if (world.id === 'vila') {
+    river(p, world)
+    return element
+  }
   for (const [x, y, length] of [
     [33, 151, 5],
     [410, 151, 5],

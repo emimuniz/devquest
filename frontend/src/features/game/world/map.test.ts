@@ -172,3 +172,23 @@ describe.each(Object.values(WORLDS))('caminhada por clique em $id', (definition)
     expect(routeTo(world, world.spawns[definition.defaultSpawn], { x: -1, y: -1 })).toEqual([])
   })
 })
+
+describe('Vila do Sul', () => {
+  it('connects the courtyard to the river and each workshop back to its own doorstep', () => {
+    const patio = parseWorld(WORLDS.patio)
+    const village = parseWorld(WORLDS.vila)
+    expect(patio.portals.find((p) => p.to === 'vila')?.y).toBe(patio.height - 1)
+    const north = village.portals.find((p) => p.to === 'patio')!
+    // Deixe espaço acima dos pés para a caixa do jogador alcançar a saída norte.
+    expect(north.y).toBeGreaterThanOrEqual(2)
+    for (const house of village.buildings) {
+      const door = house.doors[0]
+      const entrance = village.portals.find((p) => p.x === door.x && p.y === door.y)!
+      const exit = parseWorld(WORLDS[entrance.to]).portals[0]
+      expect(exit.to).toBe('vila')
+      expect(village.spawns[exit.spawn]).toEqual({ x: door.x, y: door.y + 1 })
+    }
+    const jun = village.interactables.find((n) => n.duel === 'binary')!
+    expect(routeTo(village, jun, north).some((p) => village.tiles[p.y].includes(TILE.WATER))).toBe(true)
+  })
+})

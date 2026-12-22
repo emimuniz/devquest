@@ -1,3 +1,4 @@
+import { duck } from './village'
 import { canvas, painter, outline, seeded, type Painter } from './pixels'
 import { tree, shrub, bookshelf, fountain } from './garden'
 
@@ -138,6 +139,17 @@ type Art = {
 }
 
 const PROPS: Art[] = [
+  { key: 'duck', width: 22, height: 17, draw: duck },
+  {
+    key: 'spark',
+    width: 7,
+    height: 7,
+    draw: (p) => {
+      p.rect(0, 3, 7, 1, '#ffdf4a')
+      p.rect(3, 0, 1, 7, '#ffdf4a')
+      p.rect(2, 2, 3, 3, '#fffbb7')
+    },
+  },
   ...(['oak', 'pine', 'bloom', 'lime'] as const).map((kind, i) => ({
     key: kind,
     width: 54,

@@ -11,10 +11,14 @@ tem um questionário. Para avançar de nível, alcance nota 7 na prova e entregu
 - Na escola do relógio, fale com a professora Helena ou use **Aula de hoje**. Ao sair, o caderno
   guarda sua etapa no servidor. O boletim mostra o progresso da jornada.
 - No jardim, pratique lógica com Luna e SQL com Bia. No laboratório de telhado azul, Ravi
-  ensina arrays. Bit desafia você com laços e Ada com métodos. **Duelos** abre os cinco treinos
+  ensina arrays. Bit desafia você com laços e Ada com métodos. **Duelos** abre os nove treinos
   sem precisar andar pelo mapa.
-- Cada partida sorteia três das quatro perguntas do rival. Acerte duas para vencer e desbloquear
-  o robô Pí. Vença os cinco rivais para obter o Pí dourado. Confira as explicações, reveja os
+- Siga ao sul do pátio para conhecer a **Vila do Sul**. Organize quadros com Íris (CSS),
+  programe a colheita com Nico (Python) e envie uma versão do mapa com Sol (Git simulado).
+  Atravesse a ponte para acender as luzes binárias com Jun. Cada oficina tem um experimento
+  livre e um duelo. Você pode pular o experimento ou repeti-lo quantas vezes quiser.
+- Cada partida sorteia três perguntas com quatro alternativas cada. Acerte duas para vencer e desbloquear
+  o robô Pí. Vença cinco rivais para obter o Pí dourado e os nove para liberar o rastro de estrelas. Confira as explicações, reveja os
   erros e tente outra vez. Em **Duelos**, você também pode dispensar ou chamar o companheiro.
 
 Os recordes de treino ficam no armazenamento local do navegador, separados por conta.

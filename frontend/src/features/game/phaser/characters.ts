@@ -33,6 +33,21 @@ const sneakers = { B: '#ffffff', j: '#cdd9f2', o: '#7c81a9' }
 
 // H/h/a cabelo, J/c/f casaco, L/l/k calça ou saia, B/j/o sapatos, i íris.
 const outfits: Record<Human, Palette> = {
+  iris: {
+    ...caramel, ...sneakers, H:'#f398cf', h:'#984580', a:'#532249',
+    J:'#ffafae', c:'#e45579', f:'#993651', L:'#6f5aaf', l:'#584483', k:'#402d60', i:'#357a92',
+  },
+  nico: {
+    ...cocoa,...denim,...leather,...chestnut, J:'#d6ec64', c:'#75bb54', f:'#2e7154', i:'#e3872b',
+  },
+  sol: {
+    ...peach,...leather, H:'#61d7bd', h:'#287182', a:'#203556',
+    J:'#ffe366', c:'#ed8630', f:'#994237', L:'#456692', l:'#344978', k:'#252946', i:'#268a7d',
+  },
+  jun: {
+    ...peach,...denim,...sneakers, H:'#dfe3ff', h:'#8c9ac6', a:'#464475',
+    J:'#86e9f6', c:'#3286c9', f:'#2b3a88', i:'#774ea2',
+  },
   player: {
     ...peach, ...chestnut, ...denim, ...sneakers, A: '#ffbb58',
     J: '#6de1d6', c: '#229da8', f: '#155372', i: '#4983b7',
@@ -93,6 +108,68 @@ function face(p: Painter, c: Palette, who: Human, blink: boolean) {
   ])
 
   switch (who) {
+    case 'iris':
+      paint(-1,-2,[
+        '.........GG.........',
+        '.....HHHHhhhhh......',
+        '...HHHhhhhhhhhhh....',
+        '.hHHhhhhhhhhhhhhha..',
+        'hHhhhhhhhhhhhhhhhhaa',
+        'hhhhhhhhhhhhhhhhhaaa',
+        '.aaaaaaaaaaaaaaaaaa.',
+        '.hHHhhhhhhaahhhhaa..',
+        '.hHhhhhhha..ahhhha..',
+        '.hhhhhaa......ahha..',
+        '.hhhaa.........aaa..',
+        '.haa............aa..',
+      ])
+      for (const x of [0,16]) paint(x,12,['GG','GY','aG'])
+      break
+    case 'nico':
+      paint(-2,0,[
+        '......YYYYYYYYGG......',
+        '.....YGGGGGGGGGGg.....',
+        '....YGGGYGGGGGGGGg....',
+        '....hhhhhhhhhhhhaa....',
+        '....aaaaaaaaaaaaaa....',
+        '.YYYYGGGGGGGGGGGGGGGg.',
+        'GGGGGGGGGGGGGGGGGGGGgg',
+        '..ahhhssshsssshhaaah..',
+        '..hah..........haaah..',
+        '..aa..............aa..',
+      ])
+      break
+    case 'sol':
+      paint(0,0,[
+        '.....HHhhhhh......',
+        '...hHHHhhhhhhha...',
+        '..hHHhhhhhhhhhha..',
+        '.hHhhhhhhahhhhhha.',
+        'hHhhhhhhhaaahhhhha',
+        'hhhhhhhha..ahhGGha',
+        'hhhhhhaa....ahGGaa',
+        'hhhaa........ahhaa',
+        'hha............aha',
+        'ha..............aa',
+      ])
+      paint(16,8,['aa..','ahha','ahha','.aha','.ahh','..hh','..aa','..GG','..ha'])
+      break
+    case 'jun':
+      paint(0,-2,[
+        '.......RRRR.......',
+        '.....PPPRRRRr.....',
+        '....PPRRRRRRRrr...',
+        '..RPPRRRRRRRRRrr..',
+        '.RPRRRRRRRRRRRRrr.',
+        '.rrrrrrrrrrrrrrrr.',
+        'RPRRRRRRRRRRYYRRrr',
+        'RRRRRRRRRRRRGGRRrr',
+        '.HHHhhhhaahhhhaaa.',
+        '.Hhhhaa..ahh..aha.',
+        '.hhaa.....a....aa.',
+        '.aa............aa.',
+      ])
+      break
     case 'player':
       paint(1, 5, [
         'hhhhhhhhhhhhhhaa',
@@ -200,7 +277,7 @@ function face(p: Painter, c: Palette, who: Human, blink: boolean) {
 }
 
 function body(p: Painter, c: Palette, who: Human, stride: number, back: boolean) {
-  const skirt = who === 'bia' || who === 'luna' || who === 'helena'
+  const skirt = who === 'iris' || who === 'bia' || who === 'luna' || who === 'helena'
   const paint = (x: number, y: number, rows: string[]) => stamp(p, c, x, y, rows)
   const straps = who === 'player'
   for (const side of [-1, 1]) {
@@ -234,6 +311,9 @@ function body(p: Painter, c: Palette, who: Human, stride: number, back: boolean)
     'Llllk#lllk',
   ])
   if (skirt) paint(3, 24, ['.Llllllllk..', '.Lllllllklk.', 'LLllllllklkk', 'kkkkkkkkkkkk'])
+  if (who === 'nico') paint(5,17,['Ll....Ll','Ll....Ll','lGllllGl','lkkkkkkl','lLlllllk','lLlllllk','llllllll'])
+  if (who === 'sol') paint(4,17,['.......Gg','......Gg','.....Gg','....Gg','...Gg','..Gg','WWWW','WrrW','wwww'])
+  if (who === 'jun') paint(4,17,['gggggggggg','GYGGGGGGGg','.....Gg...','.....GG...','.....gg...'])
   if (who === 'helena') paint(6, 17, ['gGGGGg', '.gGGg.', '...Gg.', '...Gg.', '...gg.'])
   if (who === 'ravi') paint(6, 17, ['JccccJ','fJccJf','cfJJfc','WJccJW','WccccW'])
   if (who === 'luna') paint(8, 18, ['YY', 'GG'])
@@ -311,7 +391,7 @@ function human(p: Painter, who: Human, frame: number) {
   const stride = who !== 'player' || frame % 3 === 0 ? 0 : frame % 3 === 1 ? 1 : -1
   if (frame >= 6) return profile(p, c, stride)
   const back = frame >= 3
-  if (who === 'luna' || who === 'helena') {
+  if (who === 'luna' || who === 'helena' || who === 'iris') {
     p.rect(0, 6, 18, 11, c.a)
     p.rect(0, 7, 2, 9, c.h)
     p.rect(15, 7, 2, 9, c.h)
