@@ -1,8 +1,14 @@
+import { decorateRoom } from './room'
+import { createBuildingCanvas } from './facade'
+import { lawn } from './garden'
 import * as Phaser from 'phaser'
 import type { GameBridge } from '../game-bridge'
 import {
   findNearby,
+  isWalkable,
   parseWorld,
+  routeTo,
+  type Point,
   portalEntered,
   portalNearby,
   SOLID_TILES,
@@ -18,8 +24,9 @@ import {
   CHARACTER_FRAMES,
   CHARACTER_HEIGHT,
   CHARACTER_WIDTH,
-  createBuildingCanvas,
   createCharacterCanvas,
+} from './characters'
+import {
   createGroundTileset,
   createPropArt,
   GROUND,
@@ -27,11 +34,13 @@ import {
   variant,
 } from './textures'
 
-const PLAYER_LOOK: CharacterLook = { hair: '#3a2418', shirt: '#e8833a', pants: '#2f3e5c', skin: '#d8a47f' }
+function labelHeight(look?: CharacterLook) {
+  return look === 'bit' || look === 'ada' ? CHARACTER_HEIGHT - 6 : CHARACTER_HEIGHT + 3
+}
+
 const SPEED = 75
 /** Objetos e personagens ficam acima do chão e das sombras, ordenados pela base (y). */
 const DEPTH_BASE = 1000
-const zoomFor = (width: number) => (width < 640 ? 2 : 3)
 
 type Facing = 'down' | 'up' | 'left' | 'right'
 type MovementKeys = Record<'W' | 'A' | 'S' | 'D', Phaser.Input.Keyboard.Key>
@@ -43,11 +52,17 @@ export class WorldScene extends Phaser.Scene {
   private readonly world: WorldMap
   private readonly bridge: GameBridge
   private player!: Phaser.Physics.Arcade.Sprite
+  private companion!: Phaser.GameObjects.Image
   private playerShadow!: Phaser.GameObjects.Image
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys
   private keys!: MovementKeys
   private prompt!: Phaser.GameObjects.Text
   private focused: PlacedInteractable | undefined
+  private route: Point[] = []
+  private destination?: PlacedInteractable
+  private readonly touch = window.matchMedia('(pointer: coarse)').matches
+  private readonly trees: Phaser.GameObjects.Image[] = []
+  private cursor!: Phaser.GameObjects.Graphics
   private facing: Facing = 'down'
   private isPaused = false
   private leaving = false
@@ -67,13 +82,23 @@ export class WorldScene extends Phaser.Scene {
     this.defaultSpawn = definition.defaultSpawn
     this.spawnId = definition.defaultSpawn
     for (const portal of this.world.portals) {
-      this.doors.set(portal, { id: `porta-${portal.x}-${portal.y}`, kind: 'door', name: portal.label, lines: [], x: portal.x, y: portal.y })
+      this.doors.set(portal, {
+        id: `porta-${portal.x}-${portal.y}`,
+        kind: 'door',
+        name: portal.label,
+        lines: [],
+        x: portal.x,
+        y: portal.y,
+      })
     }
     this.bridge = bridge
   }
 
   init(data: { spawn?: string }) {
     this.spawnId = data?.spawn ?? this.defaultSpawn
+    this.trees.length = 0
+    this.route = []
+    this.destination = undefined
     this.leaving = false
     this.doorsArmed = false
     this.focused = undefined
@@ -92,7 +117,14 @@ export class WorldScene extends Phaser.Scene {
 
     const spawn = world.spawns[this.spawnId] ?? world.spawns[this.defaultSpawn]
     this.player = this.physics.add.sprite(...feet(spawn), 'player', 0).setOrigin(0.5, 1)
-    this.player.setSize(10, 6).setOffset(3, CHARACTER_HEIGHT - 6).setCollideWorldBounds(true)
+    this.player
+      .setSize(10, 6)
+      .setOffset((CHARACTER_WIDTH - 10) / 2, CHARACTER_HEIGHT - 6)
+      .setCollideWorldBounds(true)
+    this.companion = this.add
+      .image(this.player.x + 17, this.player.y - 21, 'pi')
+      .setDepth(8000)
+      .setVisible(false)
     this.playerShadow = this.add.image(this.player.x, this.player.y, 'shadow').setDepth(1)
     this.physics.add.collider(this.player, collision)
     this.physics.add.collider(this.player, npcs)
@@ -100,12 +132,37 @@ export class WorldScene extends Phaser.Scene {
 
     this.physics.world.setBounds(0, 0, width, height)
     const camera = this.cameras.main
-    camera.setZoom(zoomFor(this.scale.width)).startFollow(this.player, true, 0.15, 0.15)
+    camera.startFollow(this.player, true, 0.15, 0.15)
     this.fitCamera(width, height)
-    this.scale.on(Phaser.Scale.Events.RESIZE, () => this.fitCamera(width, height))
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE))
-    camera.setRoundPixels(true).setBackgroundColor(world.id === 'patio' ? '#4f8a3e' : '#241b2e')
+    const resize = () => this.fitCamera(width, height)
+    this.scale.on(Phaser.Scale.Events.RESIZE, resize)
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.scale.off(Phaser.Scale.Events.RESIZE, resize))
+    camera.setRoundPixels(true).setBackgroundColor(world.id === 'patio' ? '#20544b' : '#152738')
     this.addAtmosphere(width, height)
+    this.cursor = this.add
+      .graphics()
+      .lineStyle(1, 0xffffff, 0.96)
+      .strokeEllipse(0, 0, 13, 7)
+      .setDepth(8)
+      .setVisible(false)
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      const p = this.cameras.main.getWorldPoint(pointer.x, pointer.y)
+      this.walkTo(p.x, p.y)
+    })
+    const arrow = this.add
+      .graphics()
+      .fillStyle(0x482439)
+      .fillTriangle(-5, 0, 5, 0, 0, 6)
+      .fillStyle(0xffdf52)
+      .fillTriangle(-4, 1, 4, 1, 0, 5)
+      .setDepth(9500)
+    const pointToPlayer = () => {
+      arrow.setVisible(!this.isPaused)
+      const bob = Math.round(1.4 * Math.sin(this.time.now / 310))
+      arrow.setPosition(this.player.x, this.player.y - CHARACTER_HEIGHT - 8 + bob)
+    }
+    this.events.on('update', pointToPlayer)
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off('update', pointToPlayer))
     camera.fadeIn(250)
 
     this.prompt = this.add
@@ -124,13 +181,19 @@ export class WorldScene extends Phaser.Scene {
     keyboard.on('keyup-E', () => this.interact())
     keyboard.on('keyup-SPACE', () => this.interact())
 
+    this.setPaused(this.bridge.overlayOpen)
     const subscriptions = [
+      this.bridge.walkToDoor.on((to) => {
+        const door = this.world.portals.find((portal) => portal.to === to)
+        if (door) this.walkTo(door.x * TILE_SIZE + 8, door.y * TILE_SIZE + 8)
+      }),
       this.bridge.paused.on((paused) => this.setPaused(paused)),
       this.bridge.action.on(() => this.interact()),
     ]
     const unsubscribe = () => subscriptions.forEach((off) => off())
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, unsubscribe)
     this.events.once(Phaser.Scenes.Events.DESTROY, unsubscribe)
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.events.off(Phaser.Scenes.Events.DESTROY, unsubscribe))
 
     this.bridge.location.emit(world.location)
     this.bridge.focus.emit(undefined)
@@ -145,10 +208,24 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  update() {
+  update(time: number, delta: number) {
+    const companion = this.bridge.companion
+    this.companion.setVisible(!!companion)
+    if (companion && !this.isPaused) {
+      if (this.companion.texture.key !== companion) this.companion.setTexture(companion)
+      const follow = 1 - Math.exp(-delta / 115)
+      const x = this.player.x + (this.facing === 'right' ? -18 : 18)
+      const y = this.player.y - 20 + 2 * Math.sin(time / 240)
+      this.companion.x += (x - this.companion.x) * follow
+      this.companion.y += (y - this.companion.y) * follow
+    }
     this.playerShadow.setPosition(this.player.x, this.player.y - 1)
     this.player.setDepth(DEPTH_BASE + this.player.y)
     if (this.isPaused || this.leaving) return
+    for (const tree of this.trees) {
+      const behind = Math.abs(this.player.x - tree.x) < 27 && this.player.y <= tree.y && this.player.y > tree.y - 56
+      tree.setAlpha(behind ? 0.4 : 1)
+    }
 
     const { stick } = this.bridge
     const left = this.cursors.left.isDown || this.keys.A.isDown
@@ -159,8 +236,32 @@ export class WorldScene extends Phaser.Scene {
       Number(right) - Number(left) || stick.x,
       Number(down) - Number(up) || stick.y,
     )
-    direction.normalize().scale(SPEED)
-    this.player.setVelocity(direction.x, direction.y)
+    if (direction.lengthSq() && this.route.length) this.cancelRoute()
+    if (this.route.length) {
+      // As casas da rota já foram validadas. Limitar o deslocamento ao próximo
+      // centro evita ultrapassá-lo e oscilar em celulares com poucos quadros.
+      const next = this.route[0]
+      direction.set(next.x * TILE_SIZE + 8 - this.player.x, next.y * TILE_SIZE + 11 - this.player.y)
+      const distance = direction.length()
+      const stride = (SPEED * Math.min(delta, 100)) / 1000
+      if (distance > stride) direction.setLength(stride)
+      this.player.body?.reset(this.player.x + direction.x, this.player.y + direction.y)
+      if (distance <= stride) {
+        this.route.shift()
+        if (!this.route.length) {
+          const target = this.destination
+          this.cancelRoute()
+          if (target) {
+            this.facing = target.x > next.x ? 'right' : target.x < next.x ? 'left' : target.y > next.y ? 'down' : 'up'
+            direction.set(0, 0)
+            this.bridge.interact.emit(target)
+          }
+        }
+      }
+    } else {
+      direction.normalize().scale(SPEED)
+      this.player.setVelocity(direction.x, direction.y)
+    }
     this.animatePlayer(direction)
 
     const tile = { x: this.player.x / TILE_SIZE - 0.5, y: (this.player.y - 3) / TILE_SIZE - 0.5 }
@@ -180,8 +281,7 @@ export class WorldScene extends Phaser.Scene {
     }
     if (nearby) {
       const [x, y] = feet(nearby)
-      const height = nearby.kind === 'npc' ? CHARACTER_HEIGHT : nearby.kind === 'door' ? 24 : 20
-      this.prompt.setPosition(x, y - height - 2).setVisible(true)
+      this.prompt.setPosition(x, y - labelHeight(nearby.look) - 13).setVisible(nearby.kind === 'npc' && !this.touch && !this.isPaused)
     } else {
       this.prompt.setVisible(false)
     }
@@ -190,12 +290,52 @@ export class WorldScene extends Phaser.Scene {
   /** Mundos menores que a tela (como a sala) ficam centralizados em vez de presos no canto. */
   private fitCamera(width: number, height: number) {
     const camera = this.cameras.main
-    camera.setZoom(zoomFor(this.scale.width))
+    const { width: screenW, height: screenH } = this.scale
+    const outside = this.world.id === 'patio'
+    camera.setZoom(
+      outside
+        ? Math.max(1.65, screenH / height, screenW / (width + 224))
+        : Math.max(1.65, Math.min(screenW / width, screenH / height)),
+    )
     const viewWidth = this.scale.width / camera.zoom
     const viewHeight = this.scale.height / camera.zoom
     const x = width < viewWidth ? (width - viewWidth) / 2 : 0
     const y = height < viewHeight ? (height - viewHeight) / 2 : 0
     camera.setBounds(x, y, Math.max(width, viewWidth), Math.max(height, viewHeight))
+  }
+
+  private cancelRoute() {
+    this.route = []
+    this.destination = undefined
+    this.cursor.setVisible(false)
+  }
+
+  private walkTo(x: number, y: number) {
+    if (this.isPaused || this.leaving) return
+    const npc = this.world.interactables.find((item) => {
+      const [fx, fy] = feet(item)
+      return Math.abs(x - fx) < CHARACTER_WIDTH / 2 && y >= fy - CHARACTER_HEIGHT - 12 && y <= fy + 3
+    })
+    const building = this.world.buildings.find(
+      (b) => x >= b.x * 16 && x < (b.x + b.width) * 16 && y >= b.y * 16 - 12 && y < (b.y + b.height) * 16,
+    )
+    const target = npc ?? building?.doors[0] ?? { x: Math.floor(x / 16), y: Math.floor(y / 16) }
+    const from = { x: this.player.x / 16 - 0.5, y: (this.player.y - 3) / 16 - 0.5 }
+    this.cancelRoute()
+    if (portalEntered(this.world, target)) this.doorsArmed = true
+    this.route = routeTo(this.world, from, target, !!npc)
+    if (!this.route.length) return
+    const end = this.route.at(-1)!
+    if (npc?.kind === 'npc' && end.y === npc.y) {
+      // Alguns pixels de folga para a aba do boné e os penteados, ainda ao alcance de E.
+      const side = end.x - npc.x
+      const beyond = { x: end.x + side, y: end.y }
+      if (isWalkable(this.world, beyond) && !portalEntered(this.world, beyond)) {
+        this.route.push({ x: end.x + (side * 7) / TILE_SIZE, y: end.y })
+      }
+    }
+    this.destination = npc
+    this.cursor.setPosition(target.x * 16 + 8, target.y * 16 + 14).setVisible(true)
   }
 
   private interact() {
@@ -228,6 +368,9 @@ export class WorldScene extends Phaser.Scene {
     const keyboard = this.input.keyboard
     if (!keyboard || !this.player?.body) return
     if (paused) {
+      this.prompt.setVisible(false)
+      this.cancelRoute()
+      this.bridge.stick.x = this.bridge.stick.y = 0
       this.player.setVelocity(0, 0)
       this.player.anims.stop()
       keyboard.disableGlobalCapture()
@@ -239,12 +382,27 @@ export class WorldScene extends Phaser.Scene {
 
   private buildGround() {
     const { world } = this
-    const data = world.ground.map((row, y) =>
-      row.map((tile, x) => groundIndex(tile, x, y, world.ground[y - 1]?.[x])),
-    )
+    if (world.id === 'patio') {
+      if (!this.textures.exists('lawn')) this.textures.addCanvas('lawn', lawn(world))
+      this.add.image(0, 0, 'lawn').setOrigin(0)
+      // Bosque para além dos limites transitáveis, inclusive nas telas largas.
+      for (let i = -12; i < world.width + 12; i++) {
+        for (let j = 0; j < world.height + 2; j++) {
+          if (i >= 0 && i < world.width && j > 0 && j < world.height) continue
+          if (j >= world.height && i >= 14 && i <= 17) continue
+          this.add
+            .image(i * 16 + variant(i, j, 7), j * 16 + 27, ['pine', 'oak', 'lime', 'oak'][variant(i, j, 4)])
+            .setOrigin(0.5, 1)
+            .setDepth(j >= world.height ? 1500 : 0)
+        }
+      }
+      return
+    }
+    const data = world.ground.map((row, y) => row.map((tile, x) => groundIndex(tile, x, y, world.ground[y - 1]?.[x])))
     const map = this.make.tilemap({ data, tileWidth: TILE_SIZE, tileHeight: TILE_SIZE })
     const tileset = map.addTilesetImage('ground')
     if (!tileset || !map.createLayer(0, tileset, 0, 0)) throw new Error('Falha ao montar o chão')
+    decorateRoom(this, world)
   }
 
   /** Camada invisível só com as casas sólidas. */
@@ -263,7 +421,7 @@ export class WorldScene extends Phaser.Scene {
     for (const building of world.buildings) {
       const bottom = (building.y + building.height) * TILE_SIZE
       this.add
-        .image(building.x * TILE_SIZE - 2, bottom, `building-${building.style}`)
+        .image(building.x * TILE_SIZE - 8, bottom, `building-${building.style}`)
         .setOrigin(0, 1)
         .setDepth(DEPTH_BASE + bottom - 1)
       this.add
@@ -276,12 +434,19 @@ export class WorldScene extends Phaser.Scene {
       row.forEach((tile, x) => {
         const [fx, fy] = feet({ x, y })
         const prop = (key: string, shadowWidth?: number) => {
-          if (shadowWidth) this.add.image(fx, fy - 1, 'shadow').setDisplaySize(shadowWidth, 6).setDepth(1)
-          return this.add.image(fx, fy, key).setOrigin(0.5, 1).setDepth(DEPTH_BASE + fy)
+          if (shadowWidth)
+            this.add
+              .image(fx, fy - 1, 'shadow')
+              .setDisplaySize(shadowWidth, 6)
+              .setDepth(1)
+          return this.add
+            .image(fx, fy, key)
+            .setOrigin(0.5, 1)
+            .setDepth(DEPTH_BASE + fy)
         }
         switch (tile) {
           case TILE.TREE:
-            prop(variant(x, y, 3) === 0 ? 'tree-tall' : 'tree-round', 22)
+            this.trees.push(prop(['pine', 'oak', 'bloom', 'oak', 'lime', 'pine'][variant(x, y, 6)], 22))
             break
           case TILE.BUSH:
             prop('bush', 14)
@@ -305,20 +470,47 @@ export class WorldScene extends Phaser.Scene {
             this.add.image(fx, fy, 'board').setOrigin(0.5, 1).setDepth(3)
             break
           case TILE.WATER:
-            this.add.sprite(fx, fy, 'water', variant(x, y, 3)).setOrigin(0.5, 1).setDepth(2).play('water-shimmer')
+            this.add
+              .sprite(fx, fy, 'water', variant(x, y, 3))
+              .setOrigin(0.5, 1)
+              .setDepth(2)
+              .play('water-shimmer')
             this.addStoneRim(x, y)
+            if (world.tiles[y + 1]?.[x] !== TILE.WATER && row[x - 1] === TILE.WATER && row[x + 1] === TILE.WATER) {
+              this.add
+                .sprite(fx, fy + 5, 'fountain')
+                .setOrigin(0.5, 1)
+                .setDepth(4)
+                .play('cascade')
+            }
             break
           case TILE.WALL:
             // Janelas na parede (não sobre a lousa nem no topo).
-            if (world.tiles[y - 1]?.[x] === TILE.WALL && x % 4 === 2 && world.tiles[y][x] === TILE.WALL) {
+            if (y === 2 && [3, 4, 11, 12].includes(x)) prop('shelf')
+            if (y === 2 && [2, 13].includes(x)) {
               this.add.image(fx, fy, 'window').setOrigin(0.5, 1).setDepth(3)
-              this.add.image(fx, fy + 10, 'glow').setScale(0.7, 0.5).setAlpha(0.35).setBlendMode(Phaser.BlendModes.ADD).setDepth(4)
+              this.add
+                .image(fx, fy + 10, 'glow')
+                .setScale(0.7, 0.5)
+                .setAlpha(0.35)
+                .setBlendMode(Phaser.BlendModes.ADD)
+                .setDepth(4)
             }
             break
           case TILE.LAMP: {
             prop('lamp', 10)
-            const light = this.add.image(fx, fy - 26, 'glow').setBlendMode(Phaser.BlendModes.ADD).setDepth(DEPTH_BASE * 5)
-            this.tweens.add({ targets: light, alpha: { from: 0.75, to: 1 }, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+            const light = this.add
+              .image(fx, fy - 26, 'glow')
+              .setBlendMode(Phaser.BlendModes.ADD)
+              .setDepth(DEPTH_BASE * 5)
+            this.tweens.add({
+              targets: light,
+              alpha: { from: 0.75, to: 1 },
+              duration: 1400,
+              yoyo: true,
+              repeat: -1,
+              ease: 'Sine.inOut',
+            })
             break
           }
         }
@@ -351,8 +543,38 @@ export class WorldScene extends Phaser.Scene {
       const sprite = npcs.create(x, y, `npc-${npc.id}`, 0) as Phaser.Physics.Arcade.Sprite
       sprite.setOrigin(0.5, 1).setDepth(DEPTH_BASE + y)
       sprite.refreshBody()
-      // Respiração: um leve sobe e desce.
-      this.tweens.add({ targets: sprite, scaleY: { from: 1, to: 1.04 }, duration: 1100 + variant(npc.x, npc.y, 5) * 120, yoyo: true, repeat: -1, ease: 'Sine.inOut' })
+      const body = sprite.body as Phaser.Physics.Arcade.StaticBody
+      body.setSize(14, 11).setOffset((CHARACTER_WIDTH - 14) / 2, CHARACTER_HEIGHT - 11)
+      const tag = npc.name.split(',')[0]
+      this.add
+        .text(x, y - labelHeight(npc.look), tag, {
+          fontFamily: 'sans-serif',
+          fontStyle: 'bold',
+          fontSize: this.world.id === 'patio' ? '7px' : this.scale.width < 640 ? '7px' : '5px',
+          color: '#fffbe1',
+          backgroundColor: '#203342e8',
+          padding: { x: 3, y: 1 },
+        })
+        .setResolution(4)
+        .setOrigin(0.5, 1)
+        .setDepth(9000)
+      this.time.addEvent({
+        delay: 2900 + variant(npc.x, npc.y, 17) * 105,
+        loop: true,
+        callback: () => {
+          sprite.setFrame(1)
+          this.time.delayedCall(130, () => sprite.setFrame(0))
+        },
+      })
+      const robot = npc.look === 'bit' || npc.look === 'ada'
+      this.tweens.add({
+        targets: sprite,
+        ...(robot ? { y: y - 3 } : { scaleY: 1.025 }),
+        duration: 1100 + variant(npc.x, npc.y, 5) * 120,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.inOut',
+      })
     }
     return npcs
   }
@@ -374,8 +596,12 @@ export class WorldScene extends Phaser.Scene {
     if (direction.lengthSq() > 0) {
       this.facing =
         Math.abs(direction.x) > Math.abs(direction.y)
-          ? direction.x > 0 ? 'right' : 'left'
-          : direction.y > 0 ? 'down' : 'up'
+          ? direction.x > 0
+            ? 'right'
+            : 'left'
+          : direction.y > 0
+            ? 'down'
+            : 'up'
     }
     const sheet = this.facing === 'left' || this.facing === 'right' ? 'side' : this.facing
     this.player.setFlipX(this.facing === 'left')
@@ -387,14 +613,25 @@ export class WorldScene extends Phaser.Scene {
     }
   }
 
-  /** Clima: tom quente, vinheta e partículas (pólen ao ar livre, poeira na luz da sala). */
+  /** Pétalas e pólen ao ar livre, poeira na luz da sala. */
   private addAtmosphere(width: number, height: number) {
-    const camera = this.cameras.main
-    const warm = camera.filters.internal.addColorMatrix()
-    warm.colorMatrix.saturate(0.12)
-    camera.filters.external.addVignette(0.5, 0.5, 0.95, 0.35)
-
     const outdoors = this.world.id === 'patio'
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (outdoors) {
+      this.add
+        .particles(0, 0, 'petal', {
+          x: { min: -32, max: width },
+          y: { min: -10, max: height * 0.7 },
+          lifespan: 6500,
+          speedX: { min: 6, max: 16 },
+          speedY: { min: 10, max: 19 },
+          rotate: { start: 0, end: 390 },
+          scale: { start: 0.95, end: 0.5 },
+          alpha: { start: 1, end: 0 },
+          frequency: 420,
+        })
+        .setDepth(5500)
+    }
     this.add
       .particles(0, 0, 'mote', {
         x: { min: 0, max: width },
@@ -447,6 +684,12 @@ function registerArt(scene: Phaser.Scene, world: WorldMap) {
       }
     }
     scene.anims.create({
+      key: 'cascade',
+      frames: [0, 1, 2, 3].map((frame) => ({ key: 'fountain', frame })),
+      frameRate: 6,
+      repeat: -1,
+    })
+    scene.anims.create({
       key: 'water-shimmer',
       frames: [0, 1, 2].map((frame) => ({ key: 'water', frame })),
       frameRate: 3,
@@ -454,14 +697,15 @@ function registerArt(scene: Phaser.Scene, world: WorldMap) {
     })
   }
 
-  const characters: [string, CharacterLook][] = [['player', PLAYER_LOOK]]
+  const characters: [string, CharacterLook][] = [['player', 'player']]
   for (const item of world.interactables) {
     if (item.look) characters.push([`npc-${item.id}`, item.look])
   }
   for (const [key, look] of characters) {
     if (textures.exists(key)) continue
-    const texture = textures.addCanvas(key, createCharacterCanvas(look))
-    for (let frame = 0; frame < 9; frame++) {
+    const sheet = createCharacterCanvas(look)
+    const texture = textures.addCanvas(key, sheet)
+    for (let frame = 0; frame < sheet.width / CHARACTER_WIDTH; frame++) {
       texture?.add(frame, 0, frame * CHARACTER_WIDTH, 0, CHARACTER_WIDTH, CHARACTER_HEIGHT)
     }
   }

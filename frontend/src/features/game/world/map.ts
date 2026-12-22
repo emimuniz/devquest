@@ -57,9 +57,9 @@ const LEGEND: Record<string, TileId> = {
   r: TILE.RUG,
 }
 
-export type WorldId = 'patio' | 'sala-bancos'
+export type WorldId = 'patio' | 'sala-bancos' | 'laboratorio'
 
-export type CharacterLook = { hair: string; shirt: string; pants: string; skin: string }
+export type CharacterLook = 'player' | 'zeca' | 'luna' | 'bia' | 'helena' | 'ravi' | 'bit' | 'ada'
 
 export type Interactable = {
   id: string
@@ -69,6 +69,7 @@ export type Interactable = {
   lines: string[]
   /** Ação especial ao fim da conversa. */
   action?: 'today-mission'
+  duel?: import('../duels').DuelId
   look?: CharacterLook
 }
 
@@ -93,7 +94,15 @@ export type WorldDefinition = {
 export type Point = { x: number; y: number }
 export type PlacedInteractable = Interactable & Point
 export type Portal = Point & { to: WorldId; spawn: string; label: string }
-export type Building = { style: BuildingStyle; name: string; x: number; y: number; width: number; height: number; doors: Point[] }
+export type Building = {
+  style: BuildingStyle
+  name: string
+  x: number
+  y: number
+  width: number
+  height: number
+  doors: Point[]
+}
 
 export type WorldMap = {
   id: WorldId
@@ -230,4 +239,41 @@ export function portalEntered(world: WorldMap, player: Point, tolerance = 0.75):
 /** Porta ao alcance para entrar com E. */
 export function portalNearby(world: WorldMap, player: Point, reach = 1.6): Portal | undefined {
   return world.portals.find((p) => Math.hypot(p.x - player.x, p.y - player.y) <= reach)
+}
+
+/** Rota mais curta em quatro direções. Nunca atravessa uma porta como atalho. */
+export function routeTo(world: WorldMap, from: Point, target: Point, talk = false): Point[] {
+  const start = { x: Math.round(from.x), y: Math.round(from.y) }
+  const queue = [start]
+  const previous = new Map<Point, Point>()
+  const key = (p: Point) => p.y * world.width + p.x
+  const seen = new Set([key(start)])
+  // Em conversas, prefira chegar de lado para não encobrir o rosto do personagem.
+  let end: Point | undefined
+  for (const current of queue) {
+    const { x, y } = current
+    const distance = Math.abs(x - target.x) + Math.abs(y - target.y)
+    if (distance === (talk ? 1 : 0)) {
+      if (y === target.y) {
+        end = current
+        break
+      }
+      end ??= current
+    }
+    for (const next of [
+      { x: x + 1, y },
+      { x: x - 1, y },
+      { x, y: y + 1 },
+      { x, y: y - 1 },
+    ]) {
+      if (seen.has(key(next)) || !isWalkable(world, next)) continue
+      if (portalEntered(world, next) && (next.x !== target.x || next.y !== target.y)) continue
+      previous.set(next, current)
+      queue.push(next)
+      seen.add(key(next))
+    }
+  }
+  const route: Point[] = []
+  for (let step = end; step; step = previous.get(step)) route.unshift(step)
+  return route
 }

@@ -39,3 +39,20 @@ alternativos.
 Escola). Testes automatizados cobrem a lógica do mundo e os diálogos; o comportamento no canvas é
 verificado com um roteiro de navegador sem interface (Playwright) usando um gancho de posição que só
 existe em desenvolvimento.
+
+## Atualização da escola e dos treinos
+
+O jogo abre na raiz após a autenticação. A rota antiga `/jogo` redireciona para ela.
+O Phaser usa o renderizador Canvas e fica em um pacote próprio. A tela de entrada
+reaproveita as funções de desenho sem inicializar o motor. As texturas de 20×26 dos
+personagens, as fachadas e o jardim são gerados pelos módulos em `features/game/phaser`.
+A câmera adapta o enquadramento ao espaço disponível, sem vinheta.
+
+O clique calcula o caminho no mesmo mapa que define as colisões. A rota termina ao lado
+do personagem ou na porta escolhida. O teclado e o direcional interrompem a caminhada.
+Os diálogos, o clube e o caderno continuam em HTML.
+
+Os treinos em `features/game/duels.ts` são opcionais. Cada rival tem um tema, alternativas
+e explicações. A resposta correta fica no cliente e serve apenas à prática. As estrelas
+salvas por conta no navegador desbloqueiam o companheiro Pí. Notas, provas, projetos e
+desbloqueio de níveis continuam sob responsabilidade do servidor.

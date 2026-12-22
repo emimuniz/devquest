@@ -4,7 +4,7 @@ import { MissionMeta } from '@/features/missions/mission-meta'
 import { useStartMission } from '@/features/missions/use-start-mission'
 import { api } from '@/lib/api'
 import type { Today } from '@/lib/types'
-import { createPortraitDataUrl } from './phaser/textures'
+import { createPortraitDataUrl } from './phaser/characters'
 import type { Overlay } from './overlay'
 import type { Interactable } from './world/map'
 
@@ -49,7 +49,7 @@ export function NpcDialog({ interactable, onClose, onOpen }: Props) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="npc-name"
-      className="absolute inset-x-4 bottom-4 mx-auto grid max-w-xl gap-3 rounded-xl border-4 border-[#5a361e] bg-[#fff8e1] p-4 text-[#2b1d12] shadow-xl"
+      className="absolute inset-x-4 bottom-4 max-h-[95%] overflow-y-auto mx-auto grid max-w-xl gap-3 rounded-xl border-4 border-[#5a361e] bg-[#fff8e1] p-4 text-[#2b1d12] shadow-xl"
     >
       <div className="flex items-start gap-3">
         {portrait && (
@@ -70,7 +70,12 @@ export function NpcDialog({ interactable, onClose, onOpen }: Props) {
         <NextStepOffer primary={primary} onClose={onClose} onOpen={onOpen} />
       ) : (
         <div className="flex justify-end gap-2">
-          {atEnd ? (
+          {atEnd && interactable.duel ? (
+            <>
+              <button className={secondaryButton} onClick={onClose}>Agora não</button>
+              <button ref={primary} className={primaryButton} onClick={() => onOpen({ type: "duels", id: interactable.duel })}>Aceitar duelo</button>
+            </>
+          ) : atEnd ? (
             <button ref={primary} className={primaryButton} onClick={onClose}>
               Fechar
             </button>
