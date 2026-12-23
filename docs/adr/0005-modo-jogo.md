@@ -44,7 +44,7 @@ existe em desenvolvimento.
 
 O jogo abre na raiz após a autenticação. A rota antiga `/jogo` redireciona para ela.
 O Phaser usa o renderizador Canvas e fica em um pacote próprio. A tela de entrada
-reaproveita as funções de desenho sem inicializar o motor. As texturas de 20×26 dos
+reaproveita as funções de desenho sem inicializar o motor. As texturas de 26×38 dos
 personagens, as fachadas e o jardim são gerados pelos módulos em `features/game/phaser`.
 A câmera adapta o enquadramento ao espaço disponível, sem vinheta.
 

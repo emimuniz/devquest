@@ -1,3 +1,4 @@
+import { shops, emblem } from './village'
 import type { Building } from '../world/map'
 import { canvas, painter, seeded } from './pixels'
 import { TILE_SIZE } from './textures'
@@ -16,9 +17,12 @@ export function createBuildingCanvas(building: Building) {
   const { rect, ellipse, px } = painter(context, 8, 30)
   const random = seeded(w)
   const school = building.style === 'school'
-  const [deep, shadow, base, light, shine] = school
-    ? ['#732a3e', '#ad3640', '#db493b', '#f86b3b', '#ffab55']
-    : ['#263354', '#215674', '#167e91', '#2da5ae', '#76e3d8']
+  const shop = building.style !== 'school' && building.style !== 'lab' ? building.style : undefined
+  const [deep, shadow, base, light, shine] = shop
+    ? shops[shop]
+    : school
+      ? ['#732a3e', '#ad3640', '#db493b', '#f86b3b', '#ffab55']
+      : ['#263354', '#215674', '#167e91', '#2da5ae', '#76e3d8']
   const cx = (building.doors[0].x - building.x) * TILE_SIZE + 8
 
   function roof(x: number, y: number, width: number, height: number, slope: number) {
@@ -73,14 +77,14 @@ export function createBuildingCanvas(building: Building) {
     rect(i, h - 7, 9, 5, '#986667')
     rect(i, h - 7, 8, 2, '#cc9581')
   }
-  for (const x of [3, 29, 53, w - 56, w - 32, w - 6]) {
+  for (const x of shop ? [3, 31, w - 34, w - 6] : [3, 29, 53, w - 56, w - 32, w - 6]) {
     rect(x - 2, 38, 6, 36, ink)
     rect(x - 1, 38, 4, 34, wood)
     rect(x, 43, 1, 27, honey)
     rect(x - 3, 69, 8, 6, wood)
   }
-  for (const x of [17, 42, w - 42, w - 17]) windowBox(x, 47, true)
-  for (const x of [14, w - 26]) {
+  for (const x of shop ? [17, w - 17] : [17, 42, w - 42, w - 17]) windowBox(x, 47, true)
+  for (const x of shop ? [w - 26] : [14, w - 26]) {
     rect(x, -4, 12, 23, ink)
     rect(x + 2, -3, 8, 22, wood)
     for (let i = 0; i < 5; i++) rect(x + 2, i * 4, 5 + (i % 3), 2, '#c46042')
@@ -90,7 +94,7 @@ export function createBuildingCanvas(building: Building) {
   roof(-5, 4, w + 10, 32, 0.36)
   rect(5, 2, w - 10, 4, ink)
   rect(6, 2, w - 12, 2, shine)
-  for (const x of [29, w - 29]) {
+  for (const x of shop ? [] : [29, w - 29]) {
     rect(x - 11, 17, 22, 15, wood)
     windowBox(x, 12, false)
     roof(x - 12, 6, 24, 10, 0.85)
@@ -99,7 +103,21 @@ export function createBuildingCanvas(building: Building) {
   rect(cx - 20, 0, 40, 47, ink)
   rect(cx - 17, 1, 34, 40, wood)
   rect(cx - 14, 1, 28, 38, '#f4af60')
-  if (school) {
+  if (shop) {
+    roof(cx - 24, -14, 48, 16, 1.4)
+    ellipse(cx, 18, 17, 17, ink)
+    ellipse(cx, 18, 16, 16, gold)
+    ellipse(cx, 18, 14, 14, deep)
+    emblem(painter(context, 8, 30), shop, cx, 18)
+    // Toldos de lona sobre as vitrines.
+    for (const x of [3, w - 31]) {
+      for (let j = 0; j < 7; j++) {
+        const u = x + j * 4
+        rect(u, 38, 4, 8, j % 2 ? cream : light)
+        ellipse(u + 1, 46, 2, 2, j % 2 ? gold : shadow)
+      }
+    }
+  } else if (school) {
     rect(cx - 1, -28, 2, 16, ink)
     rect(cx + 1, -27, 14, 7, '#e84036')
     rect(cx + 2, -26, 11, 2, gold)

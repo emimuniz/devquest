@@ -1,3 +1,4 @@
+import { hasWorkshop } from './workshop-lessons'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { MissionMeta } from '@/features/missions/mission-meta'
@@ -72,8 +73,16 @@ export function NpcDialog({ interactable, onClose, onOpen }: Props) {
         <div className="flex justify-end gap-2">
           {atEnd && interactable.duel ? (
             <>
-              <button className={secondaryButton} onClick={onClose}>Agora não</button>
-              <button ref={primary} className={primaryButton} onClick={() => onOpen({ type: "duels", id: interactable.duel })}>Aceitar duelo</button>
+              <button className={secondaryButton} onClick={onClose}>
+                Agora não
+              </button>
+              <button
+                ref={primary}
+                className={primaryButton}
+                onClick={() => onOpen({ type: 'duels', id: interactable.duel })}
+              >
+                {hasWorkshop(interactable.duel) ? 'Abrir oficina' : 'Aceitar duelo'}
+              </button>
             </>
           ) : atEnd ? (
             <button ref={primary} className={primaryButton} onClick={onClose}>

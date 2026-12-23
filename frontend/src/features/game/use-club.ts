@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useMe } from '@/features/auth/use-me'
 import type { DuelId } from './duels'
 import { WORLDS } from './world/worlds'
 
-const sequence: DuelId[] = ['logic', 'loops', 'arrays', 'methods', 'sql']
+const sequence: DuelId[] = ['logic', 'loops', 'arrays', 'methods', 'sql', 'css', 'python', 'git', 'binary']
 export const rivals = Object.values(WORLDS)
   .flatMap((world) =>
     Object.values(world.markers).flatMap((marker) => {
@@ -32,7 +32,7 @@ export function useClub() {
   const [localOnly, setLocalOnly] = useState(false)
   const [following, setFollowing] = useState(true)
   const total = rivals.reduce((sum, r) => sum + (scores[r.id] ?? 0), 0)
-  const wins = rivals.filter((r) => (scores[r.id] ?? 0) >= 2).length
+  const victories = useMemo(() => rivals.filter((r) => (scores[r.id] ?? 0) >= 2).map((r) => r.id), [scores])
 
   function record(duel: DuelId, score: number) {
     const updated = { ...scores, [duel]: Math.max(score, scores[duel] ?? 0) }
@@ -44,7 +44,7 @@ export function useClub() {
     }
   }
 
-  return { scores, total, record, localOnly, wins, following, setFollowing }
+  return { scores, total, record, localOnly, victories, wins: victories.length, following, setFollowing }
 }
 
 export type Club = ReturnType<typeof useClub>

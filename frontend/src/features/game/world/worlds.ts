@@ -28,9 +28,9 @@ const PATIO: WorldDefinition = {
     'T..TT..,...F.,,,,,.F..3.,...T..T',
     'TT.b.F..T....l.,.l....F..TT..b.T',
     'T..F...T..b....,.5..b...T..F...T',
-    'TT..TT...T..F..,.....T...TT..TTT',
+    'TT..TT...T..F..v.....T...TT..TTT',
     'TTTT...TT..T...,....T.TT...TT..T',
-    'TTTTTTTTTTTTTTT,TTTTTTTTTTTTTTTT',
+    'TTTTTTTTTTTTTTTSTTTTTTTTTTTTTTTT',
   ],
   buildings: {
     H: { style: 'school', name: 'Escola' },
@@ -40,6 +40,8 @@ const PATIO: WorldDefinition = {
     '@': { type: 'spawn', ground: TILE.PATH, id: 'inicio' },
     a: { type: 'spawn', ground: TILE.PATH, id: 'porta-sala' },
     c: { type: 'spawn', ground: TILE.PATH, id: 'porta-lab' },
+    v: { type: 'spawn', ground: TILE.PATH, id: 'sul' },
+    S: { type: 'portal', ground: TILE.PATH, to: 'vila', spawn: 'norte', label: 'Vila do Sul' },
     D: { type: 'portal', ground: TILE.PATH, to: 'sala-bancos', spawn: 'entrada', label: 'Escola' },
     K: { type: 'portal', ground: TILE.PATH, to: 'laboratorio', spawn: 'entrada', label: 'Laboratório' },
     '2': npc({
@@ -80,7 +82,7 @@ const PATIO: WorldDefinition = {
         name: 'Guia do pátio',
         lines: [
           'Esquerda — aulas com Helena. Direita — robôs do professor Ravi. No jardim, Luna ensina lógica e Bia treina SQL.',
-          'O caminho ao sul leva à cidade e ao estágio. Ainda está em construção.',
+          'Siga para o sul. Na vila, dá para pintar com CSS, colher com Python e organizar entregas com Git. O Jun cuida das luzes do rio.',
         ],
       },
     },
@@ -183,8 +185,137 @@ const LAB: WorldDefinition = {
   },
 }
 
+const VILA: WorldDefinition = {
+  id: 'vila',
+  location: 'Vila do Sul',
+  defaultSpawn: 'norte',
+  rows: [
+    'TTTTTTTTTTTT,TTTTTTTTTTTTTTTTTTTTTT',
+    'TT.T.T.T.T..,..T.T.T.T.T.T.T.T.T.TT',
+    'T..AAAAAAA..N.PPPPPPP....CCCCCCC..T',
+    'TT.AAAAAAA..,.PPPPPPP..T.CCCCCCC.TT',
+    'T..AAAAAAA..,.PPPPPPP....CCCCCCC..T',
+    'TT.AAAAAAA..n.PPPPPPP..b.CCCCCCC.TT',
+    'T..AAADAAA..,.PPPEPPP..F.CCCGCCC..T',
+    'TT.bl,a,lbF.,.bl,p,lb....bl,c,lbF.T',
+    'T..F..,.....,....,....F.....,..F..T',
+    'T.....,,,,,,,,,,,,,,,,,,,,,,,.....T',
+    'TT.F..,.....F....,....F.....,..F.TT',
+    'T..b..,..B..b....,....b..B..,..b..T',
+    'T..Fl.,.l.F....l.,.l....F.l.,.lF..T',
+    'WWWWW,,,WWWWWWWW,,,WWWWWWWW,,,WWWWW',
+    'WWWWW,,,WWWWWWWW,,,WWWWWWWW,,,WWWWW',
+    'WWWWW,,,WWWWWWWW,,,WWWWWWWW,,,WWWWW',
+    'T..Fb.,.F..b.....,.....b..F.,.bF..T',
+    'TT....,....F.....,.....F....,....TT',
+    'T.b...,,,,,,,,,,,,,,,,,,,,,,,..b..T',
+    'T...F....,..F..,,4,,..F..,..F.....T',
+    'TT..B...F,..b..,...,..b..,F...B..TT',
+    'T..b..F..,,,,,,,,,,,,,,,,,..F..b..T',
+    'TT.T..T.T..bF..l...l..Fb..T.T..T.TT',
+    'TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT',
+  ],
+  buildings: {
+    A: { style: 'atelie', name: 'Ateliê · CSS' },
+    P: { style: 'pomar', name: 'Pomar · Python' },
+    C: { style: 'correio', name: 'Correio · Git' },
+  },
+  markers: {
+    N: { type: 'portal', ground: TILE.PATH, to: 'patio', spawn: 'sul', label: 'Pátio' },
+    n: { type: 'spawn', ground: TILE.PATH, id: 'norte' },
+    D: { type: 'portal', ground: TILE.PATH, to: 'atelie', spawn: 'entrada', label: 'Ateliê' },
+    E: { type: 'portal', ground: TILE.PATH, to: 'pomar', spawn: 'entrada', label: 'Pomar' },
+    G: { type: 'portal', ground: TILE.PATH, to: 'correio', spawn: 'entrada', label: 'Correio' },
+    a: { type: 'spawn', ground: TILE.PATH, id: 'atelie' },
+    p: { type: 'spawn', ground: TILE.PATH, id: 'pomar' },
+    c: { type: 'spawn', ground: TILE.PATH, id: 'correio' },
+    '4': npc({
+      id: 'jun',
+      name: 'Jun, faroleiro',
+      look: 'jun',
+      duel: 'binary',
+      lines: ['O sinal da ponte apagou! Cada luz vale um número diferente. Me ajuda a enviar uma mensagem em binário?'],
+    }),
+  },
+}
+
+function workshop(id: 'atelie' | 'pomar' | 'correio', location: string, teacher: Marker): WorldDefinition {
+  return {
+    id,
+    location,
+    defaultSpawn: 'entrada',
+    rows: [
+      'XXXXXXXXXXXXXXXX',
+      'X##############X',
+      'X##############X',
+      'Xp____________pX',
+      'X_____rrrr_____X',
+      'X__d__r1rr__d__X',
+      'X_____rrrr_____X',
+      'X_p___rrrr___p_X',
+      'X______e_______X',
+      'X______________X',
+      'XXXXXXXEXXXXXXXX',
+    ],
+    markers: {
+      e: exit,
+      E: { type: 'portal', ground: TILE.FLOOR, to: 'vila', spawn: id, label: 'Vila do Sul' },
+      '1': teacher,
+    },
+  }
+}
+
 export const WORLDS: Record<WorldId, WorldDefinition> = {
   patio: PATIO,
+  vila: VILA,
+  atelie: workshop(
+    'atelie',
+    'Ateliê de CSS',
+    npc(
+      {
+        id: 'iris',
+        name: 'Íris, ilustradora',
+        look: 'iris',
+        duel: 'css',
+        lines: [
+          'Preciso organizar três quadros na parede. Experimente o Flexbox e veja como uma linha de CSS muda a exposição.',
+        ],
+      },
+      TILE.FLOOR,
+    ),
+  ),
+  pomar: workshop(
+    'pomar',
+    'Pomar Python',
+    npc(
+      {
+        id: 'nico',
+        name: 'Nico, horticultor',
+        look: 'nico',
+        duel: 'python',
+        lines: [
+          'As maçãs estão maduras! Vamos programar a colheita com Python? Cada volta do laço enche um pouco mais a cesta.',
+        ],
+      },
+      TILE.FLOOR,
+    ),
+  ),
+  correio: workshop(
+    'correio',
+    'Correio Git',
+    npc(
+      {
+        id: 'sol',
+        name: 'Sol, mensageira',
+        look: 'sol',
+        duel: 'git',
+        lines: [
+          'O mapa mudou e o Jun precisa da versão nova. Vem descobrir como o Git guarda as mudanças antes do envio.',
+        ],
+      },
+      TILE.FLOOR,
+    ),
+  ),
   'sala-bancos': SALA_BANCOS,
   laboratorio: LAB,
 }

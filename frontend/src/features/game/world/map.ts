@@ -57,9 +57,9 @@ const LEGEND: Record<string, TileId> = {
   r: TILE.RUG,
 }
 
-export type WorldId = 'patio' | 'sala-bancos' | 'laboratorio'
+export type WorldId = 'patio' | 'sala-bancos' | 'laboratorio' | 'vila' | 'atelie' | 'pomar' | 'correio'
 
-export type CharacterLook = 'player' | 'zeca' | 'luna' | 'bia' | 'helena' | 'ravi' | 'bit' | 'ada'
+export type CharacterLook = 'player' | 'zeca' | 'luna' | 'bia' | 'helena' | 'ravi' | 'bit' | 'ada' | 'iris' | 'nico' | 'sol' | 'jun'
 
 export type Interactable = {
   id: string
@@ -73,7 +73,7 @@ export type Interactable = {
   look?: CharacterLook
 }
 
-export type BuildingStyle = 'school' | 'lab'
+export type BuildingStyle = 'school' | 'lab' | 'atelie' | 'pomar' | 'correio'
 
 export type Marker =
   | { type: 'spawn'; ground: TileId; id: string }

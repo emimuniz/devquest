@@ -1,3 +1,5 @@
+import { hasWorkshop } from './workshop-lessons'
+import { Workshop } from './workshop'
 import { useState } from 'react'
 import { Check, ChevronRight, Crown, Lightbulb, RotateCcw, Star, Swords, X } from 'lucide-react'
 import { rivals, type Club } from './use-club'
@@ -43,12 +45,14 @@ export function DuelOverlay({ initial, onClose, club }: { initial?: DuelId; onCl
     wins === 0
       ? 'Vença um duelo para ganhar a companhia do robô Pí.'
       : wins === rivals.length
-        ? 'Você venceu todos os rivais e ganhou o Pí dourado!'
-        : 'Pí desbloqueado! Vença os cinco rivais para ganhar o Pí dourado.'
+        ? 'Você venceu todos os rivais! Pí agora deixa um rastro de estrelas.'
+        : wins >= 5
+          ? 'Pí dourado! Vença todos os rivais para liberar um rastro de estrelas.'
+          : 'Pí desbloqueado! Vença cinco rivais para ganhar o Pí dourado.'
 
   return (
     <GameOverlay title="Clube de duelos" icon={<Swords aria-hidden className="size-5" />} onClose={onClose}>
-      <div className="grid gap-4 rounded-2xl bg-[#fff2d6] p-3 text-[#283744] sm:p-6">
+      <div className="grid min-w-0 grid-cols-1 gap-4 rounded-2xl bg-[#fff2d6] p-3 text-[#283744] sm:p-6">
         {id ? (
           <Match
             reward={reward}
@@ -69,7 +73,7 @@ export function DuelOverlay({ initial, onClose, club }: { initial?: DuelId; onCl
             </div>
             <p className="text-sm">
               São três rodadas. Cada acerto vale uma estrela. Se você errar, o rival marca o ponto. Vença com dois
-              acertos ou mais!
+              acertos ou mais! Uma estrela no mapa marca cada rival que você venceu.
             </p>
             <div className="flex flex-wrap items-center gap-2 rounded-lg bg-[#ffdf93] p-3 text-sm">
               <Crown className="size-5 text-[#844816]" aria-hidden />
@@ -83,24 +87,29 @@ export function DuelOverlay({ initial, onClose, club }: { initial?: DuelId; onCl
                 </button>
               )}
             </div>
-            {rivals.map(({ id, name, location }) => (
-              <button
-                key={id}
-                className={panel + ' flex flex-wrap items-center gap-3 text-left hover:border-[#297977]'}
-                onClick={() => setId(id)}
-              >
-                <Portrait id={id} />
-                <span className="grid min-w-32 flex-1">
-                  <strong>
-                    {name} · {DUELS[id].title}
-                  </strong>
-                  <span className="text-sm text-[#436568]">{DUELS[id].topic}</span>
-                  <span className="text-xs">{location}</span>
-                </span>
-                <Stars score={scores[id] ?? 0} />
-                <ChevronRight className="hidden size-4 sm:block" />
-              </button>
-            ))}
+            <div className="grid gap-3 sm:grid-cols-2">
+              {rivals.map(({ id, name, location }) => (
+                <button
+                  key={id}
+                  className={panel + ' grid grid-cols-[auto_1fr] items-center gap-3 text-left hover:border-[#297977]'}
+                  onClick={() => setId(id)}
+                >
+                  <Portrait id={id} />
+                  <span className="grid min-w-0">
+                    <strong>
+                      {name} · {DUELS[id].title}
+                    </strong>
+                    <span className="text-sm text-[#436568]">{DUELS[id].topic}</span>
+                    <span className="text-xs">{location}</span>
+                  </span>
+                  <span className="col-span-2 flex items-center justify-between gap-2 text-xs font-bold text-[#186562]">
+                    <Stars score={scores[id] ?? 0} />
+                    {hasWorkshop(id) ? 'Oficina e duelo' : 'Duelo'}
+                    <ChevronRight className="size-4" />
+                  </span>
+                </button>
+              ))}
+            </div>
           </>
         )}
         <p className="text-xs text-[#725336]">
@@ -127,6 +136,7 @@ function Match({
   onRestart: () => void
   onBack: () => void
 }) {
+  const [practicing, setPracticing] = useState(() => hasWorkshop(id))
   const [cards] = useState(() => deal(id))
   const [round, setRound] = useState(0)
   const [answers, setAnswers] = useState<string[]>([])
@@ -147,17 +157,25 @@ function Match({
         <div className="flex-1">
           <h3 className="font-extrabold">{DUELS[id].title}</h3>
           <p className="text-sm">
-            Você{' '}
-            <b>
-              {score} × {answers.length - score}
-            </b>{' '}
-            {name}
+            {practicing ? (
+              `Oficina com ${name}`
+            ) : (
+              <>
+                Você{' '}
+                <b>
+                  {score} × {answers.length - score}
+                </b>{' '}
+                {name}
+              </>
+            )}
           </p>
         </div>
-        <Stars score={score} />
+        {!practicing && <Stars score={score} />}
       </div>
-      {question ? (
-        <section className="grid min-w-0 gap-3" key={round}>
+      {practicing && hasWorkshop(id) ? (
+        <Workshop id={id} start={() => setPracticing(false)} />
+      ) : question ? (
+        <section className="grid min-w-0 grid-cols-1 gap-3" key={round}>
           <p className="text-sm font-bold text-[#186562]">
             Rodada {round + 1} de 3 · {DUELS[id].topic}
           </p>
@@ -165,33 +183,35 @@ function Match({
           <pre className="overflow-x-auto rounded-xl bg-[#193041] p-4 text-sm leading-relaxed text-[#98efda]">
             <code>{question.code}</code>
           </pre>
-          {question.options.map((value, i) => {
-            const right = picked && value === question.answer
-            const wrong = picked === value && !right
-            return (
-              <button
-                key={value}
-                autoFocus={i === 0}
-                disabled={!!picked}
-                onClick={() => choose(value)}
-                className={
-                  'flex items-center gap-3 rounded-lg border-2 p-3 text-left font-semibold ' +
-                  (right
-                    ? 'border-[#14745c] bg-[#cdf4ce]'
-                    : wrong
-                      ? 'border-[#af392e] bg-[#ffd5be]'
-                      : 'border-[#e0c497] bg-white enabled:hover:border-teal-600')
-                }
-              >
-                <span aria-hidden className="font-mono text-[#764523]">
-                  {'ABC'[i]}
-                </span>
-                {value}
-                {right && <Check aria-label="Resposta correta" className="ml-auto size-5" />}
-                {wrong && <X aria-label="Resposta incorreta" className="ml-auto size-5" />}
-              </button>
-            )
-          })}
+          <div className="grid gap-2 sm:grid-cols-2">
+            {question.options.map((value, i) => {
+              const right = picked && value === question.answer
+              const wrong = picked === value && !right
+              return (
+                <button
+                  key={value}
+                  autoFocus={i === 0}
+                  disabled={!!picked}
+                  onClick={() => choose(value)}
+                  className={
+                    'flex items-center gap-3 rounded-lg border-2 p-3 text-left font-semibold ' +
+                    (right
+                      ? 'border-[#14745c] bg-[#cdf4ce]'
+                      : wrong
+                        ? 'border-[#af392e] bg-[#ffd5be]'
+                        : 'border-[#e0c497] bg-white enabled:hover:border-teal-600')
+                  }
+                >
+                  <span aria-hidden className="font-mono text-[#764523]">
+                    {'ABCD'[i]}
+                  </span>
+                  {value}
+                  {right && <Check aria-label="Resposta correta" className="ml-auto size-5" />}
+                  {wrong && <X aria-label="Resposta incorreta" className="ml-auto size-5" />}
+                </button>
+              )
+            })}
+          </div>
           {picked && (
             <div className={panel + ' grid gap-3'} role="status">
               <strong className="flex items-center gap-2">
@@ -230,7 +250,7 @@ function Match({
           )}
           <button autoFocus className={action} onClick={onRestart}>
             <RotateCcw className="size-4" />
-            Revanche
+            {hasWorkshop(id) ? 'Repetir oficina e duelo' : 'Revanche'}
           </button>
         </section>
       )}
